@@ -3,9 +3,11 @@ package com.dokkl.gagyebu.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.dokkl.gagyebu.domain.TransactionType
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -59,8 +61,47 @@ interface TransactionDao {
     )
     fun observeMonthTotals(type: TransactionType, start: LocalDate, end: LocalDate): Flow<List<MonthTotalRow>>
 
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE status = 'PENDING' ORDER BY COALESCE(occurredAt, createdAt) DESC")
+    fun observePending(): Flow<List<TransactionWithCategory>>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE status = 'PENDING'")
+    fun observePendingCount(): Flow<Int>
+
+    /** 같은 결제가 다른 경로(문자·앱 푸시·알림톡)로 이미 들어왔는지 */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM transactions
+            WHERE type = :type AND amount = :amount AND isCancellation = :isCancellation
+              AND occurredAt BETWEEN :from AND :to
+        )
+        """
+    )
+    suspend fun existsSimilar(type: TransactionType, amount: Long, isCancellation: Boolean, from: Long, to: Long): Boolean
+
+    /** 승인취소의 원거래 후보. merchant 가 null 이면 가맹점 조건 없이 찾는다. */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE type = 'EXPENSE' AND isCancellation = 0 AND amount = :amount
+          AND (:merchant IS NULL OR merchant = :merchant)
+          AND date >= :since
+        ORDER BY date DESC, createdAt DESC
+        LIMIT 1
+        """
+    )
+    suspend fun findCancelTarget(amount: Long, merchant: String?, since: LocalDate): TransactionEntity?
+
     @Insert
     suspend fun insert(entity: TransactionEntity): Long
+
+    /** dedupKey 가 겹치면 무시하고 -1 을 돌려준다 */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: TransactionEntity): Long
+
+    @Query("DELETE FROM transactions WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Update
     suspend fun update(entity: TransactionEntity)
@@ -74,6 +115,24 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE type = :type ORDER BY sortOrder, id")
     fun observeByType(type: TransactionType): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories WHERE id = :id")
+    suspend fun findById(id: Long): CategoryEntity?
+
+    @Query("SELECT id FROM categories WHERE name = :name AND type = :type LIMIT 1")
+    suspend fun findIdByName(name: String, type: TransactionType): Long?
+
+    @Query("SELECT id FROM categories WHERE type = :type ORDER BY sortOrder, id LIMIT 1")
+    suspend fun firstIdByType(type: TransactionType): Long?
+
     @Insert
     suspend fun insert(entity: CategoryEntity): Long
+}
+
+@Dao
+interface MerchantRuleDao {
+    @Query("SELECT categoryId FROM merchant_category_rules WHERE merchant = :merchant")
+    suspend fun findCategoryId(merchant: String): Long?
+
+    @Upsert
+    suspend fun upsert(rule: MerchantCategoryRule)
 }

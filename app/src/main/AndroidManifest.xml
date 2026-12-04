@@ -1,20 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!--
-      MVP 에서는 어떤 권한도 요청하지 않는다.
-      2단계(자동 인식)에서 아래 서비스를 추가한다. SMS 권한은 플레이 정책상 사용하지 않는다.
-
-      <service
-          android:name=".capture.PaymentNotificationListener"
-          android:exported="false"
-          android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-          <intent-filter>
-              <action android:name="android.service.notification.NotificationListenerService" />
-          </intent-filter>
-      </service>
-    -->
-
     <application
         android:name=".GagyebuApp"
         android:allowBackup="false"
@@ -30,5 +16,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          결제 알림 자동 인식. SMS 권한은 플레이 정책상 사용하지 않고,
+          사용자가 설정 > 알림 접근에서 허용한 경우에만 동작한다.
+        -->
+        <service
+            android:name=".capture.PaymentNotificationListener"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

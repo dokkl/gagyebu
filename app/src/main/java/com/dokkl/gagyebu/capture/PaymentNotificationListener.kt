@@ -1,0 +1,63 @@
+package com.dokkl.gagyebu.capture
+
+import android.app.Notification
+import android.content.ComponentName
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * 시스템이 알림이 올라올 때마다 호출한다.
+ * 사용자가 설정 > 알림 접근에서 허용해야 동작한다.
+ *
+ * 개인정보 원칙: 허용 목록에 없는 앱의 알림은 내용을 읽지 않고 바로 반환한다.
+ * 허용 목록 앱이라도 결제 알림이 아니면 저장하지 않는다. 로그에도 본문을 남기지 않는다.
+ */
+@AndroidEntryPoint
+class PaymentNotificationListener : NotificationListenerService() {
+
+    @Inject lateinit var processor: CaptureProcessor
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (!CaptureSources.isAllowed(sbn.packageName)) return
+        val notification = sbn.notification ?: return
+        if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (sbn.isOngoing) return
+
+        val extras = notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        // 긴 문자는 EXTRA_TEXT 가 잘려 있으므로 BIG_TEXT 를 먼저 본다
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: return
+
+        scope.launch {
+            runCatching { processor.process(sbn.packageName, title, text, sbn.postTime) }
+                .onSuccess { Log.d(TAG, "${sbn.packageName}: $it") }
+                .onFailure { Log.w(TAG, "처리 실패: ${sbn.packageName}", it) }
+        }
+    }
+
+    /** 제조사 배터리 최적화 등으로 연결이 끊기면 다시 연결을 요청한다. */
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        requestRebind(ComponentName(this, PaymentNotificationListener::class.java))
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "PaymentListener"
+    }
+}

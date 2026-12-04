@@ -1,0 +1,120 @@
+package com.dokkl.gagyebu.capture
+
+import com.dokkl.gagyebu.domain.TransactionType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+/**
+ * 테스트 문구는 국내 카드사·은행 알림의 흔한 형식을 본떠 직접 만든 예시다.
+ * 실제 알림 샘플을 모으면 (이름·카드번호를 가려서) 여기에 케이스로 추가할 것.
+ */
+class KoreanPaymentParserTest {
+
+    private val parser = KoreanPaymentParser()
+    private val postedAt = LocalDateTime.of(2026, 12, 4, 12, 32)
+
+    private fun sms(text: String) = parser.parse("com.samsung.android.messaging", "15447200", text, postedAt)
+
+    @Test
+    fun `한 줄 카드 승인 문자`() {
+        val p = sms("[신한카드] 승인 홍*동 12,500원 일시불 12/04 12:31 스타벅스강남 누적 523,000원")!!
+        assertEquals(TransactionType.EXPENSE, p.type)
+        assertEquals(12_500L, p.amount)
+        assertEquals("스타벅스강남", p.merchant)
+        assertEquals("신한카드", p.institution)
+        assertEquals(LocalDateTime.of(2026, 12, 4, 12, 31), p.occurredAt)
+        assertFalse(p.isCancellation)
+    }
+
+    @Test
+    fun `여러 줄 카드 승인 문자`() {
+        val text = """
+            [Web발신]
+            KB국민카드1234승인
+            홍*동님
+            38,000원 일시불
+            12/03 19:05
+            배달의민족
+            누적1,234,000원
+        """.trimIndent()
+        val p = sms(text)!!
+        assertEquals(38_000L, p.amount)
+        assertEquals("배달의민족", p.merchant)
+        assertEquals("KB국민카드", p.institution)
+        assertEquals(LocalDateTime.of(2026, 12, 3, 19, 5), p.occurredAt)
+    }
+
+    @Test
+    fun `승인취소`() {
+        val p = sms("[삼성카드] 승인취소 12,500원 12/04 13:10 스타벅스강남")!!
+        assertTrue(p.isCancellation)
+        assertEquals(TransactionType.EXPENSE, p.type)
+        assertEquals(12_500L, p.amount)
+    }
+
+    @Test
+    fun `은행 입금은 수입`() {
+        val p = parser.parse(
+            "com.kakaobank.channel", "입출금 알림",
+            "입금 3,200,000원 12/01 09:00 (주)회사급여 잔액 4,000,000원", postedAt,
+        )!!
+        assertEquals(TransactionType.INCOME, p.type)
+        assertEquals(3_200_000L, p.amount)
+        assertEquals("(주)회사급여", p.merchant)
+        assertEquals("카카오뱅크", p.institution)
+    }
+
+    @Test
+    fun `시각이 없으면 알림 수신 시각을 쓰고 가맹점은 비운다`() {
+        val p = parser.parse("com.hyundaicard.appcard", "현대카드", "15,000원 결제되었습니다.", postedAt)!!
+        assertEquals(postedAt, p.occurredAt)
+        assertNull(p.merchant)
+    }
+
+    @Test
+    fun `1월에 받은 12월 31일 알림은 작년으로 본다`() {
+        val january = LocalDateTime.of(2027, 1, 1, 0, 5)
+        val p = parser.parse("com.samsung.android.messaging", null, "[현대카드] 승인 5,000원 12/31 23:59 편의점", january)!!
+        assertEquals(LocalDateTime.of(2026, 12, 31, 23, 59), p.occurredAt)
+    }
+
+    @Test
+    fun `카드대금 출금은 이중 계산을 막기 위해 무시한다`() {
+        assertNull(sms("[신한은행] 출금 523,000원 12/10 신한카드 카드대금 잔액 1,000,000원"))
+    }
+
+    @Test
+    fun `광고와 승인거절은 무시한다`() {
+        assertNull(sms("(광고)[신한카드] 12월 결제 시 최대 10,000원 할인!"))
+        assertNull(sms("[삼성카드] 승인거절 12,500원 잔액부족"))
+    }
+
+    @Test
+    fun `금융기관이 없는 일반 문자는 무시한다`() {
+        assertNull(sms("엄마 오늘 저녁 30,000원 송금했어"))
+    }
+
+    @Test
+    fun `카카오톡은 발신자가 금융기관 채널일 때만 처리한다`() {
+        val text = "[신한카드] 승인 12,500원 12/04 12:31 스타벅스강남"
+        assertNull(parser.parse("com.kakao.talk", "친구 이름", text, postedAt))
+        val p = parser.parse("com.kakao.talk", "신한카드", text, postedAt)!!
+        assertEquals(12_500L, p.amount)
+    }
+
+    @Test
+    fun `허용 목록에 없는 앱은 무시한다`() {
+        assertNull(parser.parse("com.example.game", "신한카드", "[신한카드] 승인 12,500원", postedAt))
+    }
+
+    @Test
+    fun `같은 문구는 같은 dedupKey`() {
+        val a = sms("[신한카드] 승인 12,500원 12/04 12:31 스타벅스강남")!!
+        val b = sms("[신한카드] 승인 12,500원 12/04 12:31 스타벅스강남 ")!!
+        assertEquals(a.dedupKey(), b.dedupKey())
+    }
+}

@@ -1,0 +1,146 @@
+package com.dokkl.gagyebu.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.capture.Institutions
+import com.dokkl.gagyebu.capture.NotificationAccess
+
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+    val context = LocalContext.current
+    val captureEnabled by viewModel.captureEnabled.collectAsStateWithLifecycle()
+    val testResult by viewModel.testResult.collectAsStateWithLifecycle()
+    var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
+    var showDisclosure by remember { mutableStateOf(false) }
+    var testInput by remember { mutableStateOf("") }
+
+    // 시스템 설정에서 돌아왔을 때 권한 상태를 다시 읽는다
+    LifecycleResumeEffect(Unit) {
+        accessGranted = NotificationAccess.isGranted(context)
+        onPauseOrDispose { }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SectionCard("결제 알림 자동 인식") {
+            if (accessGranted) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("자동 인식 사용", modifier = Modifier.weight(1f))
+                    Switch(checked = captureEnabled, onCheckedChange = viewModel::setCaptureEnabled)
+                }
+                Text(
+                    "알림 접근이 허용되어 있습니다. 권한을 해제하려면 시스템 설정에서 끄세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(onClick = { context.startActivity(NotificationAccess.settingsIntent()) }) {
+                    Text("시스템 설정 열기")
+                }
+            } else {
+                Text(
+                    "카드·은행 결제 알림을 읽어 내역을 자동으로 기록합니다. 알림 접근 권한이 필요합니다.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = { showDisclosure = true }) { Text("알림 접근 허용하기") }
+            }
+        }
+
+        SectionCard("지원 금융기관") {
+            Text(Institutions.names.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+            Text(
+                "문자, 카카오톡 알림톡, 각 금융 앱의 푸시 알림을 읽습니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SectionCard("인식 테스트") {
+            Text(
+                "받은 결제 알림 문구를 붙여넣어 어떻게 인식되는지 확인합니다. 저장되지 않습니다.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                value = testInput,
+                onValueChange = { testInput = it },
+                placeholder = { Text("[신한카드] 승인 12,500원 12/04 12:31 스타벅스") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(onClick = { viewModel.testParse(testInput) }, enabled = testInput.isNotBlank()) {
+                Text("인식해 보기")
+            }
+            testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+
+        SectionCard("개인정보") {
+            Text(
+                "모든 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다. " +
+                    "결제와 관련 없는 알림은 저장하지 않고 즉시 버립니다.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    if (showDisclosure) {
+        // 플레이 사용자 데이터 정책: 민감한 접근을 요청하기 전에 앱 안에서 목적을 고지하고 동의를 받는다
+        AlertDialog(
+            onDismissRequest = { showDisclosure = false },
+            title = { Text("알림 읽기 권한 안내") },
+            text = {
+                Text(
+                    "가계부는 결제 내역을 자동으로 기록하기 위해 다음 앱의 알림 내용을 읽습니다.\n\n" +
+                        "• 문자 앱, 카카오톡, 카드사·은행 앱\n" +
+                        "• 그 외 앱의 알림은 읽지 않습니다\n" +
+                        "• 결제 알림이 아니면 저장하지 않고 즉시 버립니다\n" +
+                        "• 인식된 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다\n\n" +
+                        "다음 화면에서 '가계부'의 알림 접근을 허용해 주세요. 언제든 끌 수 있습니다.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDisclosure = false
+                    context.startActivity(NotificationAccess.settingsIntent())
+                }) { Text("동의하고 계속") }
+            },
+            dismissButton = { TextButton(onClick = { showDisclosure = false }) { Text("나중에") } },
+        )
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            content()
+        }
+    }
+}

@@ -1,15 +1,15 @@
 package com.dokkl.gagyebu.capture
 
 import com.dokkl.gagyebu.domain.TransactionType
+import java.security.MessageDigest
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
- * 2단계(자동 인식)용 뼈대.
- *
- * 흐름: NotificationListenerService
+ * 흐름: PaymentNotificationListener
  *   → (허용 목록 패키지인지 검사, 아니면 즉시 폐기)
  *   → PaymentParser 로 파싱
- *   → dedupKey 로 중복 제거
+ *   → CaptureProcessor: 중복 제거, 카테고리 추측
  *   → TransactionStatus.PENDING 으로 저장 (확인 대기함)
  */
 data class ParsedPayment(
@@ -18,17 +18,26 @@ data class ParsedPayment(
     val merchant: String?,
     val occurredAt: LocalDateTime,
     val isCancellation: Boolean,
-    val sourcePackage: String,
+    val institution: String,
     val rawText: String,
 ) {
-    /** SMS·앱 푸시·알림톡으로 같은 결제가 여러 번 들어오는 것을 막는 키 (금액 + 가맹점 + 분 단위 시각) */
-    fun dedupKey(): String = "$amount|${merchant.orEmpty()}|${occurredAt.withSecond(0).withNano(0)}"
+    fun occurredAtMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
+        occurredAt.atZone(zone).toInstant().toEpochMilli()
+
+    /**
+     * 같은 알림이 다시 올라오는 경우(알림 갱신)를 막는 키. 문구가 완전히 같으면 같은 키.
+     * 경로가 다른 중복(문자 + 앱 푸시)은 CaptureProcessor 에서 금액·시각으로 따로 거른다.
+     */
+    fun dedupKey(): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(rawText.trim().toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }.take(32)
+    }
 }
 
 interface PaymentParser {
-    /** 이 파서가 처리할 알림인지 (발신 패키지, 제목 등으로 판단) */
-    fun supports(packageName: String, title: String?): Boolean
-
-    /** 결제 알림이 아니면 null */
+    /** 허용 목록에 없는 패키지이거나 결제 알림이 아니면 null */
     fun parse(packageName: String, title: String?, text: String, postedAt: LocalDateTime): ParsedPayment?
+
+    /** 패키지 없이 원문만으로 파싱 (설정 화면의 인식 테스트용) */
+    fun parse(kind: SourceKind, sourceLabel: String?, title: String?, text: String, postedAt: LocalDateTime): ParsedPayment?
 }

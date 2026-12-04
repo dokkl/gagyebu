@@ -1,0 +1,51 @@
+package com.dokkl.gagyebu.ui.settings
+
+import androidx.lifecycle.ViewModel
+import com.dokkl.gagyebu.capture.CaptureSettings
+import com.dokkl.gagyebu.capture.PaymentParser
+import com.dokkl.gagyebu.capture.SourceKind
+import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.util.formatWon
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val captureSettings: CaptureSettings,
+    private val parser: PaymentParser,
+) : ViewModel() {
+
+    val captureEnabled: StateFlow<Boolean> = captureSettings.enabled
+
+    private val _testResult = MutableStateFlow<String?>(null)
+    val testResult: StateFlow<String?> = _testResult.asStateFlow()
+
+    fun setCaptureEnabled(value: Boolean) = captureSettings.setEnabled(value)
+
+    /** 알림 문구를 붙여넣어 파서가 어떻게 읽는지 확인한다. 아무것도 저장하지 않는다. */
+    fun testParse(text: String) {
+        val parsed = parser.parse(SourceKind.SMS, null, null, text, LocalDateTime.now())
+        _testResult.value = if (parsed == null) {
+            "결제 알림으로 인식되지 않았습니다.\n(금융기관명, 승인·출금·입금 같은 키워드, ○○원 금액이 모두 있어야 합니다)"
+        } else {
+            buildString {
+                append(
+                    when {
+                        parsed.isCancellation -> "승인취소"
+                        parsed.type == TransactionType.INCOME -> "수입"
+                        else -> "지출"
+                    },
+                )
+                append(" ${formatWon(parsed.amount)}\n")
+                append("기관: ${parsed.institution}\n")
+                append("가맹점: ${parsed.merchant ?: "(못 찾음)"}\n")
+                append("시각: ${parsed.occurredAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))}")
+            }
+        }
+    }
+}

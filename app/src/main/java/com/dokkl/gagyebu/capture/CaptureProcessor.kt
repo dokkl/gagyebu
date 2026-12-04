@@ -1,0 +1,84 @@
+package com.dokkl.gagyebu.capture
+
+import com.dokkl.gagyebu.data.local.TransactionEntity
+import com.dokkl.gagyebu.data.repository.LedgerRepository
+import com.dokkl.gagyebu.domain.TransactionSource
+import com.dokkl.gagyebu.domain.TransactionStatus
+import com.dokkl.gagyebu.domain.TransactionType
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class CaptureResult { DISABLED, NOT_PAYMENT, DUPLICATE, SAVED, CANCEL_APPLIED, CANCEL_PENDING }
+
+@Singleton
+class CaptureProcessor @Inject constructor(
+    private val parser: PaymentParser,
+    private val repository: LedgerRepository,
+    private val settings: CaptureSettings,
+) {
+    private val zone: ZoneId = ZoneId.systemDefault()
+
+    suspend fun process(packageName: String, title: String?, text: String, postedAtMillis: Long): CaptureResult {
+        if (!settings.enabled.value) return CaptureResult.DISABLED
+        val postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(postedAtMillis), zone)
+        val parsed = parser.parse(packageName, title, text, postedAt) ?: return CaptureResult.NOT_PAYMENT
+        return if (parsed.isCancellation) saveCancellation(parsed) else savePending(parsed)
+    }
+
+    private suspend fun savePending(p: ParsedPayment): CaptureResult {
+        val at = p.occurredAtMillis(zone)
+        if (repository.existsSimilar(p.type, p.amount, false, at - DUPLICATE_WINDOW_MS, at + DUPLICATE_WINDOW_MS)) {
+            return CaptureResult.DUPLICATE
+        }
+        val id = repository.insertCaptured(
+            p.toEntity(categoryId = repository.resolveCategoryId(p.merchant, p.type), at = at),
+        )
+        return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.SAVED
+    }
+
+    /**
+     * 승인취소:
+     * - 원거래가 아직 확인 대기 중이면 사용자가 볼 필요 없이 바로 지운다.
+     * - 원거래가 이미 확정됐거나 못 찾으면 취소 내역을 확인 대기함에 넣는다. 확정하면 원거래와 함께 삭제된다.
+     */
+    private suspend fun saveCancellation(p: ParsedPayment): CaptureResult {
+        val at = p.occurredAtMillis(zone)
+        if (repository.existsSimilar(p.type, p.amount, true, at - DUPLICATE_WINDOW_MS, at + DUPLICATE_WINDOW_MS)) {
+            return CaptureResult.DUPLICATE
+        }
+        val original = repository.findCancelTarget(p.amount, p.merchant, p.occurredAt.toLocalDate().minusDays(CANCEL_LOOKBACK_DAYS))
+        if (original != null && original.status == TransactionStatus.PENDING) {
+            repository.delete(original)
+            return CaptureResult.CANCEL_APPLIED
+        }
+        val categoryId = original?.categoryId ?: repository.resolveCategoryId(null, TransactionType.EXPENSE)
+        val id = repository.insertCaptured(
+            p.toEntity(categoryId, at).copy(cancelsTransactionId = original?.id, memo = "승인취소"),
+        )
+        return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.CANCEL_PENDING
+    }
+
+    private fun ParsedPayment.toEntity(categoryId: Long, at: Long) = TransactionEntity(
+        type = type,
+        amount = amount,
+        categoryId = categoryId,
+        date = occurredAt.toLocalDate(),
+        merchant = merchant,
+        source = TransactionSource.NOTIFICATION,
+        status = TransactionStatus.PENDING,
+        rawText = rawText,
+        dedupKey = dedupKey(),
+        occurredAt = at,
+        institution = institution,
+        isCancellation = isCancellation,
+    )
+
+    private companion object {
+        /** 문자·앱 푸시·알림톡 사이 시각 차이 허용 범위 */
+        const val DUPLICATE_WINDOW_MS = 3 * 60 * 1000L
+        const val CANCEL_LOOKBACK_DAYS = 60L
+    }
+}

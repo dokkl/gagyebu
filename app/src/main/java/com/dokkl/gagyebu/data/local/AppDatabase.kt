@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -7,14 +8,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.dokkl.gagyebu.domain.TransactionType
 
 @Database(
-    entities = [CategoryEntity::class, TransactionEntity::class],
-    version = 1,
+    entities = [CategoryEntity::class, TransactionEntity::class, MerchantCategoryRule::class],
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // v2: 자동 인식 컬럼(occurredAt, institution, isCancellation, cancelsTransactionId) + 가맹점 규칙 테이블
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun merchantRuleDao(): MerchantRuleDao
 
     companion object {
         const val NAME = "gagyebu.db"

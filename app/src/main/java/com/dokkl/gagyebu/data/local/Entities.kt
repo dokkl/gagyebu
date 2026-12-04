@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -36,6 +37,7 @@ data class CategoryEntity(
     indices = [
         Index("date"),
         Index("categoryId"),
+        Index("occurredAt"),
         // 자동 인식 중복 방지용. NULL(수동 입력)은 여러 개 허용된다.
         Index(value = ["dedupKey"], unique = true),
     ],
@@ -55,6 +57,34 @@ data class TransactionEntity(
     val rawText: String? = null,
     val dedupKey: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    /** 결제 시각 (epoch millis). 자동 인식 중복 판정(±3분)에 쓴다. 수동 입력은 null. */
+    val occurredAt: Long? = null,
+    /** 알림을 보낸 금융기관 (예: 신한카드) */
+    val institution: String? = null,
+    /** 승인취소 알림으로 들어온 내역인지 */
+    @ColumnInfo(defaultValue = "0")
+    val isCancellation: Boolean = false,
+    /** 승인취소가 가리키는 원거래 id. 확정하면 원거래와 함께 삭제된다. */
+    val cancelsTransactionId: Long? = null,
+)
+
+/** 사용자가 확정·수정한 "가맹점 → 카테고리"를 기억해 다음 자동 인식에 쓴다. */
+@Entity(
+    tableName = "merchant_category_rules",
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("categoryId")],
+)
+data class MerchantCategoryRule(
+    @PrimaryKey val merchant: String,
+    val categoryId: Long,
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class TransactionWithCategory(
