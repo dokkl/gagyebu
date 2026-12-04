@@ -84,6 +84,13 @@ app/src/main/java/com/dokkl/gagyebu/
 └── util/             # 금액·날짜 포맷
 ```
 
+## 앱 아이콘
+
+- 적응형 아이콘(벡터): `res/drawable/ic_launcher_{background,foreground,monochrome}.xml`
+- `minSdk` 26이라 크기별 PNG 없이 벡터 하나로 모든 해상도를 처리합니다.
+- `monochrome`은 Android 13 이상의 테마 아이콘용입니다.
+- 플레이스토어 등록용 512×512 PNG: `store/icon-512.png`
+
 ## 빌드
 
 Android Studio(최신 안정판)에서 프로젝트 폴더를 열면 Gradle Sync 후 바로 실행할 수 있습니다.

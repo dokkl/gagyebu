@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 테마 아이콘: 장부 실루엣에 막대그래프를 뚫은 단색 도형 (evenOdd) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M35,30 h34 a5,5 0 0 1 5,5 v40 a5,5 0 0 1 -5,5 h-34 a5,5 0 0 1 -5,-5 v-40 a5,5 0 0 1 5,-5 z
+                M41.5,63 a2.5,2.5 0 0 1 5,0 v9 a2.5,2.5 0 0 1 -5,0 z
+                M50.5,57 a2.5,2.5 0 0 1 5,0 v15 a2.5,2.5 0 0 1 -5,0 z
+                M59.5,66 a2.5,2.5 0 0 1 5,0 v6 a2.5,2.5 0 0 1 -5,0 z" />
+    </group>
+</vector>

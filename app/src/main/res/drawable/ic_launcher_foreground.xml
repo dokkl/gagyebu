@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 장부 + 지출 막대그래프 + 원화 동전. 런처 마스크 안전 영역(지름 66dp)에 맞춰 82%로 축소 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <!-- 장부 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M35,30 h34 a5,5 0 0 1 5,5 v40 a5,5 0 0 1 -5,5 h-34 a5,5 0 0 1 -5,-5 v-40 a5,5 0 0 1 5,-5 z" />
+        <!-- 제본 -->
+        <path
+            android:fillColor="#D6EFE4"
+            android:pathData="M30,35 a5,5 0 0 1 5,-5 h3 v50 h-3 a5,5 0 0 1 -5,-5 z" />
+        <!-- 줄 -->
+        <path
+            android:pathData="M44,39 h22 M44,46 h16"
+            android:strokeWidth="2.5"
+            android:strokeColor="#B9DCCB"
+            android:strokeLineCap="round" />
+        <!-- 막대그래프 -->
+        <path
+            android:pathData="M44,72 v-9 M53,72 v-15 M62,72 v-6"
+            android:strokeWidth="5"
+            android:strokeColor="#34A37A"
+            android:strokeLineCap="round" />
+        <!-- 동전 -->
+        <path
+            android:fillColor="#FFC94A"
+            android:pathData="M60,70 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0 z"
+            android:strokeWidth="2.5"
+            android:strokeColor="#FFFFFF" />
+        <!-- ₩ -->
+        <path
+            android:pathData="M66,64 l2.5,12 l3.5,-9 l3.5,9 l2.5,-12"
+            android:strokeWidth="2.2"
+            android:strokeColor="#9A6A00"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M65,68.5 h14"
+            android:strokeWidth="1.8"
+            android:strokeColor="#9A6A00"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
