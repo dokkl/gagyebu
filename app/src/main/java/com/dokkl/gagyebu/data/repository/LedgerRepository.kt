@@ -38,6 +38,11 @@ class LedgerRepository @Inject constructor(
         transactionDao.observeConfirmed(month.atDay(1), month.atEndOfMonth())
 
 
+    fun observeTransactionsByCategory(categoryId: Long, month: YearMonth): Flow<List<TransactionWithCategory>> =
+        transactionDao.observeConfirmedByCategory(categoryId, month.atDay(1), month.atEndOfMonth())
+
+    fun observeCategory(id: Long): Flow<CategoryEntity?> = categoryDao.observeById(id)
+
     fun observeCategorySums(type: TransactionType, month: YearMonth): Flow<List<CategorySum>> =
         transactionDao.observeCategoryTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->
             rows.map { CategorySum(it.categoryId, it.name, it.color, it.total) }

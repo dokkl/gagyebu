@@ -1,6 +1,7 @@
 package com.dokkl.gagyebu.ui.stats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,9 +46,13 @@ import com.dokkl.gagyebu.ui.components.TypeToggle
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
 import com.dokkl.gagyebu.ui.theme.IncomeColor
 import com.dokkl.gagyebu.util.formatWon
+import java.time.YearMonth
 
 @Composable
-fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(
+    onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
+    viewModel: StatsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val typeLabel = if (state.type == TransactionType.EXPENSE) "지출" else "수입"
 
@@ -76,7 +84,7 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
         }
 
         items(state.categorySums, key = { it.categoryId }) { sum ->
-            CategoryRow(sum, state.total)
+            CategoryRow(sum, state.total, onClick = { onCategoryClick(sum.categoryId, state.month) })
         }
 
         if (state.methodSums.isNotEmpty()) {
@@ -101,9 +109,14 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun CategoryRow(sum: CategorySum, total: Long) {
+private fun CategoryRow(sum: CategorySum, total: Long, onClick: () -> Unit) {
     val ratio = if (total == 0L) 0f else sum.total.toFloat() / total
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "${sum.name} 내역 보기", onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).background(Color(sum.color), CircleShape))
             Spacer(Modifier.width(8.dp))
@@ -115,6 +128,11 @@ private fun CategoryRow(sum: CategorySum, total: Long) {
             )
             Spacer(Modifier.width(12.dp))
             Text(formatWon(sum.total), fontWeight = FontWeight.Medium)
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Spacer(Modifier.height(6.dp))
         LinearProgressIndicator(

@@ -26,11 +26,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dokkl.gagyebu.ui.category.CategoryTransactionsScreen
 import com.dokkl.gagyebu.ui.entry.EntryScreen
 import com.dokkl.gagyebu.ui.inbox.InboxScreen
 import com.dokkl.gagyebu.ui.settings.SettingsScreen
 import com.dokkl.gagyebu.ui.stats.StatsScreen
 import com.dokkl.gagyebu.ui.transactions.TransactionsScreen
+import java.time.YearMonth
 
 object Routes {
     const val TRANSACTIONS = "transactions"
@@ -39,6 +41,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val ENTRY = "entry?id={id}"
     fun entry(id: Long? = null) = if (id == null) "entry" else "entry?id=$id"
+
+    const val CATEGORY = "category/{categoryId}?month={month}"
+    fun category(categoryId: Long, month: YearMonth) = "category/$categoryId?month=$month"
 }
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
@@ -99,7 +104,22 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
                 )
             }
             composable(Routes.STATS) {
-                StatsScreen()
+                StatsScreen(
+                    onCategoryClick = { categoryId, month -> navController.navigate(Routes.category(categoryId, month)) },
+                )
+            }
+            composable(
+                route = Routes.CATEGORY,
+                arguments = listOf(
+                    navArgument("categoryId") { type = NavType.LongType },
+                    // YearMonth.toString() 형식 (예: 2026-12)
+                    navArgument("month") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) {
+                CategoryTransactionsScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(Routes.entry(id)) },
+                )
             }
             composable(Routes.INBOX) {
                 InboxScreen(onEdit = { id -> navController.navigate(Routes.entry(id)) })

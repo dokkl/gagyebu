@@ -26,6 +26,16 @@ interface TransactionDao {
     fun observeConfirmed(start: LocalDate, end: LocalDate): Flow<List<TransactionWithCategory>>
 
     @Transaction
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE status = 'CONFIRMED' AND categoryId = :categoryId AND date BETWEEN :start AND :end
+        ORDER BY date DESC, createdAt DESC
+        """
+    )
+    fun observeConfirmedByCategory(categoryId: Long, start: LocalDate, end: LocalDate): Flow<List<TransactionWithCategory>>
+
+    @Transaction
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun findById(id: Long): TransactionWithCategory?
 
@@ -148,6 +158,9 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun findById(id: Long): CategoryEntity?
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    fun observeById(id: Long): Flow<CategoryEntity?>
 
     @Query("SELECT id FROM categories WHERE name = :name AND type = :type LIMIT 1")
     suspend fun findIdByName(name: String, type: TransactionType): Long?
