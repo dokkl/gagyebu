@@ -14,3 +14,6 @@ data class CategorySum(
 )
 
 data class MonthTotal(val yearMonth: YearMonth, val total: Long)
+
+/** 결제수단별 합계. method 가 null 이면 "미지정" */
+data class MethodSum(val method: PaymentMethod?, val total: Long)

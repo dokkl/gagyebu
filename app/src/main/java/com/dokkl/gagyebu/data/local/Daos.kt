@@ -41,6 +41,16 @@ interface TransactionDao {
     )
     fun observeCategoryTotals(type: TransactionType, start: LocalDate, end: LocalDate): Flow<List<CategoryTotalRow>>
 
+    @Query(
+        """
+        SELECT paymentMethod, SUM(amount) AS total FROM transactions
+        WHERE status = 'CONFIRMED' AND type = :type AND date BETWEEN :start AND :end
+        GROUP BY paymentMethod
+        ORDER BY total DESC
+        """
+    )
+    fun observeMethodTotals(type: TransactionType, start: LocalDate, end: LocalDate): Flow<List<MethodTotalRow>>
+
     /** date 는 epochDay 로 저장되어 있으므로 초 단위로 바꿔 월(YYYY-MM)로 묶는다. */
     @Query(
         """

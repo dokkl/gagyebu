@@ -13,6 +13,7 @@ import com.dokkl.gagyebu.data.local.TransactionEntity
 import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.CategorySum
 import com.dokkl.gagyebu.domain.InstallmentPlanner
+import com.dokkl.gagyebu.domain.MethodSum
 import com.dokkl.gagyebu.domain.MonthTotal
 import com.dokkl.gagyebu.domain.TransactionSource
 import com.dokkl.gagyebu.domain.TransactionStatus
@@ -40,6 +41,11 @@ class LedgerRepository @Inject constructor(
     fun observeCategorySums(type: TransactionType, month: YearMonth): Flow<List<CategorySum>> =
         transactionDao.observeCategoryTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->
             rows.map { CategorySum(it.categoryId, it.name, it.color, it.total) }
+        }
+
+    fun observeMethodSums(type: TransactionType, month: YearMonth): Flow<List<MethodSum>> =
+        transactionDao.observeMethodTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->
+            rows.map { MethodSum(it.paymentMethod, it.total) }
         }
 
     /** [endMonth] 를 포함한 최근 [months]개월 합계. 내역이 없는 달은 0 으로 채운다. */

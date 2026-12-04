@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dokkl.gagyebu.data.repository.LedgerRepository
 import com.dokkl.gagyebu.domain.CategorySum
+import com.dokkl.gagyebu.domain.MethodSum
 import com.dokkl.gagyebu.domain.MonthTotal
 import com.dokkl.gagyebu.domain.TransactionType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +23,7 @@ data class StatsUiState(
     val month: YearMonth = YearMonth.now(),
     val type: TransactionType = TransactionType.EXPENSE,
     val categorySums: List<CategorySum> = emptyList(),
+    val methodSums: List<MethodSum> = emptyList(),
     val trend: List<MonthTotal> = emptyList(),
 ) {
     val total: Long get() = categorySums.sumOf { it.total }
@@ -39,8 +41,9 @@ class StatsViewModel @Inject constructor(
         .flatMapLatest { (month, type) ->
             combine(
                 repository.observeCategorySums(type, month),
+                repository.observeMethodSums(type, month),
                 repository.observeMonthTotals(type, month),
-            ) { sums, trend -> StatsUiState(month, type, sums, trend) }
+            ) { sums, methods, trend -> StatsUiState(month, type, sums, methods, trend) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 

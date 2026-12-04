@@ -111,3 +111,5 @@ data class TransactionWithCategory(
 data class CategoryTotalRow(val categoryId: Long, val name: String, val color: Long, val total: Long)
 
 data class MonthTotalRow(val yearMonth: String, val total: Long)
+
+data class MethodTotalRow(val paymentMethod: PaymentMethod?, val total: Long)

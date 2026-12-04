@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.domain.CategorySum
+import com.dokkl.gagyebu.domain.MethodSum
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.components.DonutChart
 import com.dokkl.gagyebu.ui.components.DonutSlice
@@ -74,6 +79,12 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
             CategoryRow(sum, state.total)
         }
 
+        if (state.methodSums.isNotEmpty()) {
+            item {
+                MethodCard(title = "결제수단별 $typeLabel", sums = state.methodSums)
+            }
+        }
+
         item {
             Card(Modifier.fillMaxWidth().padding(16.dp)) {
                 Column(Modifier.padding(16.dp)) {
@@ -111,5 +122,72 @@ private fun CategoryRow(sum: CategorySum, total: Long) {
             color = Color(sum.color),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** 결제수단 색. 카테고리 색과 겹치지 않도록 차분한 톤으로 고정한다. */
+private fun PaymentMethod?.color(): Color = when (this) {
+    PaymentMethod.CREDIT_CARD -> Color(0xFF5C6BC0)
+    PaymentMethod.CHECK_CARD -> Color(0xFF26A69A)
+    PaymentMethod.BANK -> Color(0xFFFFA726)
+    PaymentMethod.CASH -> Color(0xFF8D6E63)
+    null -> Color(0xFFBDBDBD)
+}
+
+private val MethodSum.label: String get() = method?.label ?: "미지정"
+
+@Composable
+private fun MethodCard(title: String, sums: List<MethodSum>) {
+    val total = sums.sumOf { it.total }.coerceAtLeast(1)
+    Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(12.dp))
+
+            // 100% 누적 막대
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+            ) {
+                sums.filter { it.total > 0 }.forEach { sum ->
+                    Box(
+                        Modifier
+                            .weight(sum.total.toFloat() / total)
+                            .fillMaxHeight()
+                            .background(sum.method.color()),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            sums.forEach { sum ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(12.dp).background(sum.method.color(), CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(sum.label, modifier = Modifier.weight(1f))
+                    Text(
+                        "${sum.total * 100 / total}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(formatWon(sum.total), fontWeight = FontWeight.Medium)
+                }
+            }
+
+            if (sums.any { it.method == null }) {
+                Text(
+                    "미지정: 결제수단을 고르지 않았거나 자동으로 판별하지 못한 내역입니다.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
     }
 }
