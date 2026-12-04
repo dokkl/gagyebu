@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.capture
 
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
 import java.security.MessageDigest
 import java.time.LocalDateTime
@@ -24,6 +25,7 @@ data class ParsedPayment(
     val foreign: ForeignAmount? = null,
     /** 할부 개월 수 (2 이상). 일시불이면 null */
     val installmentMonths: Int? = null,
+    val paymentMethod: PaymentMethod? = null,
 ) {
     fun occurredAtMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
         occurredAt.atZone(zone).toInstant().toEpochMilli()

@@ -9,13 +9,15 @@ import com.dokkl.gagyebu.domain.TransactionType
 
 @Database(
     entities = [CategoryEntity::class, TransactionEntity::class, MerchantCategoryRule::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         // v2: 자동 인식 컬럼(occurredAt, institution, isCancellation, cancelsTransactionId) + 가맹점 규칙 테이블
         AutoMigration(from = 1, to = 2),
         // v3: 해외 결제(foreignCurrency, foreignAmount), 할부(installmentMonths, installmentIndex, installmentGroupId)
         AutoMigration(from = 2, to = 3),
+        // v4: 결제수단(paymentMethod)
+        AutoMigration(from = 3, to = 4),
     ],
 )
 @TypeConverters(Converters::class)

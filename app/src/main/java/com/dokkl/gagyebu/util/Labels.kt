@@ -14,6 +14,9 @@ fun TransactionEntity.foreignLabel(): String? {
     return "$currency ${foreignAmount.orEmpty()}"
 }
 
+/** "신용카드" 등. 지정하지 않았으면 null */
+fun TransactionEntity.paymentMethodLabel(): String? = paymentMethod?.label
+
 /** 해외 결제로 원화 금액이 아직 정해지지 않았는지 */
 val TransactionEntity.needsKrwAmount: Boolean
     get() = amount == 0L && !isCancellation

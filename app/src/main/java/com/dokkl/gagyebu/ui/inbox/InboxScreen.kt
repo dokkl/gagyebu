@@ -39,6 +39,7 @@ import com.dokkl.gagyebu.util.foreignLabel
 import com.dokkl.gagyebu.util.formatWon
 import com.dokkl.gagyebu.util.installmentLabel
 import com.dokkl.gagyebu.util.needsKrwAmount
+import com.dokkl.gagyebu.util.paymentMethodLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -102,7 +103,7 @@ private fun PendingCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                listOfNotNull(tx.institution, time).joinToString(" · "),
+                listOfNotNull(tx.institution, tx.paymentMethodLabel(), time).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

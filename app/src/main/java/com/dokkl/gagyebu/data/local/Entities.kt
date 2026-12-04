@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionSource
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
@@ -77,6 +78,8 @@ data class TransactionEntity(
     val installmentIndex: Int? = null,
     /** 나눠 기록한 할부 묶음 id (= 1회차 내역의 id) */
     val installmentGroupId: Long? = null,
+    /** 결제수단. 판별할 수 없거나 지정하지 않았으면 null */
+    val paymentMethod: PaymentMethod? = null,
 )
 
 /** 사용자가 확정·수정한 "가맹점 → 카테고리"를 기억해 다음 자동 인식에 쓴다. */
@@ -105,8 +108,6 @@ data class TransactionWithCategory(
 )
 
 /** DAO 집계 결과 */
-data class TypeTotal(val type: TransactionType, val total: Long)
-
 data class CategoryTotalRow(val categoryId: Long, val name: String, val color: Long, val total: Long)
 
 data class MonthTotalRow(val yearMonth: String, val total: Long)

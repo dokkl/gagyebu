@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.dokkl.gagyebu.data.local.CategoryEntity
 import com.dokkl.gagyebu.data.local.TransactionEntity
 import com.dokkl.gagyebu.data.repository.LedgerRepository
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.util.foreignLabel
@@ -35,6 +36,7 @@ data class EntryForm(
     val memo: String = "",
     /** 할부 개월 수. null = 일시불 */
     val installmentMonths: Int? = null,
+    val paymentMethod: PaymentMethod? = null,
     val error: String? = null,
     val done: Boolean = false,
 )
@@ -87,6 +89,7 @@ class EntryViewModel @Inject constructor(
                         // 0 은 해외 결제의 "원화 미정" 이므로 빈칸으로 보여준다
                         amountText = if (tx.amount == 0L) "" else tx.amount.toString(),
                         installmentMonths = tx.installmentMonths,
+                        paymentMethod = tx.paymentMethod,
                         categoryId = tx.categoryId,
                         date = tx.date,
                         merchant = tx.merchant.orEmpty(),
@@ -98,7 +101,7 @@ class EntryViewModel @Inject constructor(
     }
 
     fun onTypeChange(type: TransactionType) = form.update {
-        if (it.type == type) it else it.copy(type = type, categoryId = null, installmentMonths = null, error = null)
+        if (it.type == type) it else it.copy(type = type, categoryId = null, installmentMonths = null, paymentMethod = null, error = null)
     }
 
     fun onAmountChange(text: String) = form.update {
@@ -110,6 +113,14 @@ class EntryViewModel @Inject constructor(
     fun onMerchantChange(text: String) = form.update { it.copy(merchant = text.take(50)) }
     fun onMemoChange(text: String) = form.update { it.copy(memo = text.take(200)) }
     fun onInstallmentChange(months: Int?) = form.update { it.copy(installmentMonths = months) }
+
+    /** 할부는 신용카드만 가능하므로 다른 결제수단을 고르면 일시불로 되돌린다 */
+    fun onPaymentMethodChange(method: PaymentMethod?) = form.update {
+        it.copy(
+            paymentMethod = method,
+            installmentMonths = if (method == null || method == PaymentMethod.CREDIT_CARD) it.installmentMonths else null,
+        )
+    }
 
     fun save() {
         val f = form.value
@@ -130,6 +141,7 @@ class EntryViewModel @Inject constructor(
                         date = f.date,
                         merchant = f.merchant.trim().ifEmpty { null },
                         memo = f.memo.trim().ifEmpty { null },
+                        paymentMethod = f.paymentMethod,
                         // 이미 나눠 기록된 회차는 원래 값을 유지한다
                         installmentMonths = when {
                             base.installmentIndex != null -> base.installmentMonths

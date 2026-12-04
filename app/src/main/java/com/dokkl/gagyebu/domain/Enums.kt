@@ -7,3 +7,12 @@ enum class TransactionSource { MANUAL, NOTIFICATION }
 
 /** 자동 인식된 내역은 PENDING(확인 대기함)으로 들어오고, 사용자가 확정하면 CONFIRMED 가 된다. */
 enum class TransactionStatus { PENDING, CONFIRMED }
+
+enum class PaymentMethod(val label: String) {
+    CREDIT_CARD("신용카드"),
+    CHECK_CARD("체크카드"),
+
+    /** 계좌이체, 자동이체, 입출금 */
+    BANK("계좌"),
+    CASH("현금"),
+}

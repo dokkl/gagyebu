@@ -14,7 +14,6 @@ import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.CategorySum
 import com.dokkl.gagyebu.domain.InstallmentPlanner
 import com.dokkl.gagyebu.domain.MonthTotal
-import com.dokkl.gagyebu.domain.MonthlySummary
 import com.dokkl.gagyebu.domain.TransactionSource
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
@@ -37,13 +36,6 @@ class LedgerRepository @Inject constructor(
     fun observeTransactions(month: YearMonth): Flow<List<TransactionWithCategory>> =
         transactionDao.observeConfirmed(month.atDay(1), month.atEndOfMonth())
 
-    fun observeSummary(month: YearMonth): Flow<MonthlySummary> =
-        transactionDao.observeTypeTotals(month.atDay(1), month.atEndOfMonth()).map { rows ->
-            MonthlySummary(
-                income = rows.firstOrNull { it.type == TransactionType.INCOME }?.total ?: 0,
-                expense = rows.firstOrNull { it.type == TransactionType.EXPENSE }?.total ?: 0,
-            )
-        }
 
     fun observeCategorySums(type: TransactionType, month: YearMonth): Flow<List<CategorySum>> =
         transactionDao.observeCategoryTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->

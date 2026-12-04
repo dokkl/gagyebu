@@ -46,6 +46,7 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             TransactionType.EXPENSE
         }
 
+        val installmentMonths = InstallmentExtractor.extract(body)
         val timeMatch = DATE_TIME.find(body)
         return ParsedPayment(
             type = type,
@@ -56,7 +57,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             institution = institution,
             rawText = body,
             foreign = foreign,
-            installmentMonths = InstallmentExtractor.extract(body),
+            installmentMonths = installmentMonths,
+            paymentMethod = PaymentMethodDetector.detect(institution, body, installmentMonths),
         )
     }
 

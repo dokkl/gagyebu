@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.capture
 
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -109,6 +110,13 @@ class KoreanPaymentParserTest {
     @Test
     fun `일시불은 할부가 아니다`() {
         assertNull(sms("[신한카드] 승인 12,500원 일시불 12/04 12:31 스타벅스")!!.installmentMonths)
+    }
+
+    @Test
+    fun `결제수단을 판별한다`() {
+        assertEquals(PaymentMethod.CREDIT_CARD, sms("[신한카드] 승인 12,500원 일시불 12/04 12:31 스타벅스")!!.paymentMethod)
+        assertEquals(PaymentMethod.CHECK_CARD, sms("[KB국민체크] 승인 12,500원 12/04 12:31 GS25")!!.paymentMethod)
+        assertEquals(PaymentMethod.BANK, sms("[신한은행] 출금 50,000원 12/04 09:00 월세")!!.paymentMethod)
     }
 
     @Test

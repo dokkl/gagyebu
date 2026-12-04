@@ -29,14 +29,6 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun findById(id: Long): TransactionWithCategory?
 
-    @Query(
-        """
-        SELECT type, SUM(amount) AS total FROM transactions
-        WHERE status = 'CONFIRMED' AND date BETWEEN :start AND :end
-        GROUP BY type
-        """
-    )
-    fun observeTypeTotals(start: LocalDate, end: LocalDate): Flow<List<TypeTotal>>
 
     @Query(
         """

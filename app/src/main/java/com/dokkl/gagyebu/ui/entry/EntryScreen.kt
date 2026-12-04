@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.components.TypeToggle
 import com.dokkl.gagyebu.util.formatDayHeader
@@ -124,7 +125,30 @@ fun EntryScreen(
                 }
             }
 
-            if (form.type == TransactionType.EXPENSE) {
+            Text("결제수단", style = MaterialTheme.typography.labelLarge)
+            val methods = if (form.type == TransactionType.EXPENSE) {
+                PaymentMethod.entries
+            } else {
+                listOf(PaymentMethod.BANK, PaymentMethod.CASH)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = form.paymentMethod == null,
+                    onClick = { viewModel.onPaymentMethodChange(null) },
+                    label = { Text("선택 안 함") },
+                )
+                methods.forEach { method ->
+                    FilterChip(
+                        selected = form.paymentMethod == method,
+                        onClick = { viewModel.onPaymentMethodChange(method) },
+                        label = { Text(method.label) },
+                    )
+                }
+            }
+
+            // 할부는 신용카드(또는 미지정)일 때만
+            val installmentAllowed = form.paymentMethod == null || form.paymentMethod == PaymentMethod.CREDIT_CARD
+            if (form.type == TransactionType.EXPENSE && (installmentAllowed || state.lockedInstallmentLabel != null)) {
                 val locked = state.lockedInstallmentLabel
                 if (locked != null) {
                     Text(locked, style = MaterialTheme.typography.labelLarge)

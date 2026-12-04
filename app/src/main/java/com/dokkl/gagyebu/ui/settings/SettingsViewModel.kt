@@ -45,6 +45,7 @@ class SettingsViewModel @Inject constructor(
                 )
                 append(" ${parsed.amount?.let(::formatWon) ?: "(원화 없음)"}\n")
                 parsed.foreign?.let { append("해외 결제: ${it.currency} ${it.amount.toPlainString()}\n") }
+                append("결제수단: ${parsed.paymentMethod?.label ?: "(판별 못 함)"}\n")
                 parsed.installmentMonths?.let { append("할부: ${it}개월\n") }
                 append("기관: ${parsed.institution}\n")
                 append("가맹점: ${parsed.merchant ?: "(못 찾음)"}\n")

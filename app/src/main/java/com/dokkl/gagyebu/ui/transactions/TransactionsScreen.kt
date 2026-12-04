@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.MonthlySummary
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.components.MonthSelector
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
@@ -45,6 +49,7 @@ import com.dokkl.gagyebu.util.formatDayHeader
 import com.dokkl.gagyebu.util.foreignLabel
 import com.dokkl.gagyebu.util.formatWon
 import com.dokkl.gagyebu.util.installmentLabel
+import com.dokkl.gagyebu.util.paymentMethodLabel
 
 @Composable
 fun TransactionsScreen(
@@ -68,12 +73,13 @@ fun TransactionsScreen(
             item {
                 MonthSelector(state.month, viewModel::previousMonth, viewModel::nextMonth)
                 SummaryCard(state.summary, Modifier.padding(horizontal = 16.dp))
-                Spacer(Modifier.padding(top = 8.dp))
+                MethodFilterRow(state.methodFilter, viewModel::onMethodFilterChange)
             }
             if (state.days.isEmpty()) {
                 item {
                     Text(
-                        "이번 달 내역이 없습니다.\n+ 버튼으로 수입·지출을 기록해 보세요.",
+                        if (state.methodFilter == null) "이번 달 내역이 없습니다.\n+ 버튼으로 수입·지출을 기록해 보세요."
+                        else "이번 달 ${state.methodFilter?.label} 내역이 없습니다.",
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -88,6 +94,26 @@ fun TransactionsScreen(
                     TransactionRow(item, onClick = { onEdit(item.transaction.id) })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MethodFilterRow(selected: PaymentMethod?, onSelect: (PaymentMethod?) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("전체") })
+        PaymentMethod.entries.forEach { method ->
+            FilterChip(
+                selected = selected == method,
+                onClick = { onSelect(method) },
+                label = { Text(method.label) },
+            )
         }
     }
 }
@@ -145,6 +171,7 @@ private fun TransactionRow(item: TransactionWithCategory, onClick: () -> Unit) {
             Text(tx.merchant ?: item.category.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = listOfNotNull(
                 item.category.name.takeIf { tx.merchant != null },
+                tx.paymentMethodLabel(),
                 tx.installmentLabel(),
                 tx.foreignLabel(),
                 tx.memo,

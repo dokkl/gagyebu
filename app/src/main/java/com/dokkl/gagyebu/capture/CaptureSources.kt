@@ -48,18 +48,21 @@ object CaptureSources {
     fun isAllowed(packageName: String): Boolean = packageName in byPackage
 }
 
-/** 알림 문구에서 금융기관을 찾는다. 긴 이름을 먼저 검사한다 (토스뱅크 → 토스). */
+/**
+ * 알림 문구에서 금융기관을 찾는다. 긴 이름을 먼저 검사한다 (토스뱅크 → 토스).
+ * 체크카드 문자는 "[KB국민체크]"처럼 "카드" 대신 "체크"로 적는 경우가 있어 별칭에 넣는다.
+ */
 object Institutions {
     private val entries: List<Pair<String, List<String>>> = listOf(
-        "신한카드" to listOf("신한카드"),
-        "KB국민카드" to listOf("KB국민카드", "국민카드", "KB카드"),
-        "삼성카드" to listOf("삼성카드"),
-        "현대카드" to listOf("현대카드"),
-        "롯데카드" to listOf("롯데카드"),
-        "하나카드" to listOf("하나카드"),
-        "우리카드" to listOf("우리카드"),
-        "NH농협카드" to listOf("NH농협카드", "농협카드", "NH카드"),
-        "BC카드" to listOf("BC카드", "비씨카드"),
+        "신한카드" to listOf("신한카드", "신한체크"),
+        "KB국민카드" to listOf("KB국민카드", "국민카드", "KB카드", "KB국민체크", "국민체크"),
+        "삼성카드" to listOf("삼성카드", "삼성체크"),
+        "현대카드" to listOf("현대카드", "현대체크"),
+        "롯데카드" to listOf("롯데카드", "롯데체크"),
+        "하나카드" to listOf("하나카드", "하나체크"),
+        "우리카드" to listOf("우리카드", "우리체크"),
+        "NH농협카드" to listOf("NH농협카드", "농협카드", "NH카드", "NH농협체크", "농협체크", "NH체크"),
+        "BC카드" to listOf("BC카드", "비씨카드", "BC체크"),
         "씨티카드" to listOf("씨티카드"),
         "카카오뱅크" to listOf("카카오뱅크"),
         "토스뱅크" to listOf("토스뱅크"),
