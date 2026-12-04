@@ -17,7 +17,7 @@ data class CaptureSource(val packageName: String, val label: String, val kind: S
  * 알림을 읽을 앱의 허용 목록. 여기에 없는 앱의 알림은 내용을 보지 않고 즉시 버린다.
  *
  * TODO: 패키지명은 공개된 스토어 정보 기준이다. 실제 기기에서
- *   `adb shell pm list packages | grep <키워드>` 로 확인하고 빠진 앱(롯데·우리·하나카드 등)을 추가할 것.
+ *   `adb shell pm list packages | grep -iE 'card|bank|pay'` 로 확인할 것.
  */
 object CaptureSources {
     val all: List<CaptureSource> = listOf(
@@ -31,6 +31,9 @@ object CaptureSources {
         CaptureSource("com.kbcard.cxh.appcard", "KB국민카드", SourceKind.FINANCIAL_APP),
         CaptureSource("kr.co.samsungcard.mpocket", "삼성카드", SourceKind.FINANCIAL_APP),
         CaptureSource("com.hyundaicard.appcard", "현대카드", SourceKind.FINANCIAL_APP),
+        CaptureSource("com.lcacApp", "롯데카드", SourceKind.FINANCIAL_APP), // 디지로카
+        CaptureSource("com.wooricard.smartapp", "우리카드", SourceKind.FINANCIAL_APP), // 우리WON카드
+        CaptureSource("com.hanaskcard.paycla", "하나카드", SourceKind.FINANCIAL_APP), // 하나Pay (출처 1곳, 기기 확인 필요)
         // 은행·페이
         CaptureSource("com.kakaobank.channel", "카카오뱅크", SourceKind.FINANCIAL_APP),
         CaptureSource("viva.republica.toss", "토스", SourceKind.FINANCIAL_APP),

@@ -107,6 +107,21 @@ class KoreanPaymentParserTest {
     }
 
     @Test
+    fun `롯데·우리·하나카드 앱 푸시는 앱 이름으로 기관을 정한다`() {
+        val cases = mapOf(
+            "com.lcacApp" to "롯데카드",
+            "com.wooricard.smartapp" to "우리카드",
+            "com.hanaskcard.paycla" to "하나카드",
+        )
+        cases.forEach { (pkg, expected) ->
+            val p = parser.parse(pkg, "결제 알림", "9,900원 승인 12/04 12:31 넷플릭스", postedAt)!!
+            assertEquals(expected, p.institution)
+            assertEquals(9_900L, p.amount)
+            assertEquals("넷플릭스", p.merchant)
+        }
+    }
+
+    @Test
     fun `허용 목록에 없는 앱은 무시한다`() {
         assertNull(parser.parse("com.example.game", "신한카드", "[신한카드] 승인 12,500원", postedAt))
     }
