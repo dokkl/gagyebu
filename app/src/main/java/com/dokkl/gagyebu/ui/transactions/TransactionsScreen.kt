@@ -42,7 +42,9 @@ import com.dokkl.gagyebu.ui.components.MonthSelector
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
 import com.dokkl.gagyebu.ui.theme.IncomeColor
 import com.dokkl.gagyebu.util.formatDayHeader
+import com.dokkl.gagyebu.util.foreignLabel
 import com.dokkl.gagyebu.util.formatWon
+import com.dokkl.gagyebu.util.installmentLabel
 
 @Composable
 fun TransactionsScreen(
@@ -141,7 +143,12 @@ private fun TransactionRow(item: TransactionWithCategory, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(tx.merchant ?: item.category.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOfNotNull(item.category.name.takeIf { tx.merchant != null }, tx.memo)
+            val sub = listOfNotNull(
+                item.category.name.takeIf { tx.merchant != null },
+                tx.installmentLabel(),
+                tx.foreignLabel(),
+                tx.memo,
+            )
                 .joinToString(" · ")
             if (sub.isNotEmpty()) {
                 Text(

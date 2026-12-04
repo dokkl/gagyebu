@@ -17,12 +17,12 @@ enum class CaptureResult { DISABLED, NOT_PAYMENT, DUPLICATE, SAVED, CANCEL_APPLI
 class CaptureProcessor @Inject constructor(
     private val parser: PaymentParser,
     private val repository: LedgerRepository,
-    private val settings: CaptureSettings,
+    private val settings: AppSettings,
 ) {
     private val zone: ZoneId = ZoneId.systemDefault()
 
     suspend fun process(packageName: String, title: String?, text: String, postedAtMillis: Long): CaptureResult {
-        if (!settings.enabled.value) return CaptureResult.DISABLED
+        if (!settings.captureEnabled.value) return CaptureResult.DISABLED
         val postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(postedAtMillis), zone)
         val parsed = parser.parse(packageName, title, text, postedAt) ?: return CaptureResult.NOT_PAYMENT
         return if (parsed.isCancellation) saveCancellation(parsed) else savePending(parsed)
@@ -30,7 +30,7 @@ class CaptureProcessor @Inject constructor(
 
     private suspend fun savePending(p: ParsedPayment): CaptureResult {
         val at = p.occurredAtMillis(zone)
-        if (repository.existsSimilar(p.type, p.amount, false, at - DUPLICATE_WINDOW_MS, at + DUPLICATE_WINDOW_MS)) {
+        if (isDuplicate(p, at)) {
             return CaptureResult.DUPLICATE
         }
         val id = repository.insertCaptured(
@@ -46,10 +46,11 @@ class CaptureProcessor @Inject constructor(
      */
     private suspend fun saveCancellation(p: ParsedPayment): CaptureResult {
         val at = p.occurredAtMillis(zone)
-        if (repository.existsSimilar(p.type, p.amount, true, at - DUPLICATE_WINDOW_MS, at + DUPLICATE_WINDOW_MS)) {
-            return CaptureResult.DUPLICATE
+        if (isDuplicate(p, at)) return CaptureResult.DUPLICATE
+        // 원화 금액이 없는 해외 결제 취소는 원거래를 금액으로 찾을 수 없다
+        val original = p.amount?.let {
+            repository.findCancelTarget(it, p.merchant, p.occurredAt.toLocalDate().minusDays(CANCEL_LOOKBACK_DAYS))
         }
-        val original = repository.findCancelTarget(p.amount, p.merchant, p.occurredAt.toLocalDate().minusDays(CANCEL_LOOKBACK_DAYS))
         if (original != null && original.status == TransactionStatus.PENDING) {
             repository.delete(original)
             return CaptureResult.CANCEL_APPLIED
@@ -61,9 +62,19 @@ class CaptureProcessor @Inject constructor(
         return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.CANCEL_PENDING
     }
 
+    private suspend fun isDuplicate(p: ParsedPayment, at: Long): Boolean = repository.existsSimilar(
+        type = p.type,
+        amount = p.amount ?: 0,
+        isCancellation = p.isCancellation,
+        foreignAmount = p.foreign?.amount?.toPlainString(),
+        from = at - DUPLICATE_WINDOW_MS,
+        to = at + DUPLICATE_WINDOW_MS,
+    )
+
     private fun ParsedPayment.toEntity(categoryId: Long, at: Long) = TransactionEntity(
         type = type,
-        amount = amount,
+        // 0 = 원화 미정 (해외 결제). 확인 대기함에서 원화를 입력해야 확정된다.
+        amount = amount ?: 0,
         categoryId = categoryId,
         date = occurredAt.toLocalDate(),
         merchant = merchant,
@@ -74,6 +85,9 @@ class CaptureProcessor @Inject constructor(
         occurredAt = at,
         institution = institution,
         isCancellation = isCancellation,
+        foreignCurrency = foreign?.currency,
+        foreignAmount = foreign?.amount?.toPlainString(),
+        installmentMonths = installmentMonths,
     )
 
     private companion object {

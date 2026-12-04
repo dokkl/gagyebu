@@ -8,6 +8,8 @@ import com.dokkl.gagyebu.data.local.TransactionEntity
 import com.dokkl.gagyebu.data.repository.LedgerRepository
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.util.foreignLabel
+import com.dokkl.gagyebu.util.installmentLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,8 @@ data class EntryForm(
     val date: LocalDate = LocalDate.now(),
     val merchant: String = "",
     val memo: String = "",
+    /** 할부 개월 수. null = 일시불 */
+    val installmentMonths: Int? = null,
     val error: String? = null,
     val done: Boolean = false,
 )
@@ -39,6 +43,10 @@ data class EntryUiState(
     val form: EntryForm = EntryForm(),
     val categories: List<CategoryEntity> = emptyList(),
     val isEdit: Boolean = false,
+    /** 해외 결제 안내 (예: "USD 12.99") */
+    val foreignLabel: String? = null,
+    /** 이미 매월 나눠 기록된 할부의 한 회차면 개월 수를 바꿀 수 없다 (예: "할부 2/3") */
+    val lockedInstallmentLabel: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,14 +59,21 @@ class EntryViewModel @Inject constructor(
     private val editId: Long = savedStateHandle.get<Long>("id") ?: -1L
     private var original: TransactionEntity? = null
     private val form = MutableStateFlow(EntryForm())
+    private val loaded = MutableStateFlow<TransactionEntity?>(null)
 
     private val categories = form
         .map { it.type }
         .distinctUntilChanged()
         .flatMapLatest { repository.observeCategories(it) }
 
-    val uiState: StateFlow<EntryUiState> = combine(form, categories) { f, cats ->
-        EntryUiState(form = f, categories = cats, isEdit = editId > 0)
+    val uiState: StateFlow<EntryUiState> = combine(form, categories, loaded) { f, cats, tx ->
+        EntryUiState(
+            form = f,
+            categories = cats,
+            isEdit = editId > 0,
+            foreignLabel = tx?.foreignLabel(),
+            lockedInstallmentLabel = tx?.takeIf { it.installmentIndex != null }?.installmentLabel(),
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntryUiState(isEdit = editId > 0))
 
     init {
@@ -66,9 +81,12 @@ class EntryViewModel @Inject constructor(
             viewModelScope.launch {
                 repository.findTransaction(editId)?.transaction?.let { tx ->
                     original = tx
+                    loaded.value = tx
                     form.value = EntryForm(
                         type = tx.type,
-                        amountText = tx.amount.toString(),
+                        // 0 은 해외 결제의 "원화 미정" 이므로 빈칸으로 보여준다
+                        amountText = if (tx.amount == 0L) "" else tx.amount.toString(),
+                        installmentMonths = tx.installmentMonths,
                         categoryId = tx.categoryId,
                         date = tx.date,
                         merchant = tx.merchant.orEmpty(),
@@ -80,7 +98,7 @@ class EntryViewModel @Inject constructor(
     }
 
     fun onTypeChange(type: TransactionType) = form.update {
-        if (it.type == type) it else it.copy(type = type, categoryId = null, error = null)
+        if (it.type == type) it else it.copy(type = type, categoryId = null, installmentMonths = null, error = null)
     }
 
     fun onAmountChange(text: String) = form.update {
@@ -91,6 +109,7 @@ class EntryViewModel @Inject constructor(
     fun onDateChange(date: LocalDate) = form.update { it.copy(date = date) }
     fun onMerchantChange(text: String) = form.update { it.copy(merchant = text.take(50)) }
     fun onMemoChange(text: String) = form.update { it.copy(memo = text.take(200)) }
+    fun onInstallmentChange(months: Int?) = form.update { it.copy(installmentMonths = months) }
 
     fun save() {
         val f = form.value
@@ -111,6 +130,12 @@ class EntryViewModel @Inject constructor(
                         date = f.date,
                         merchant = f.merchant.trim().ifEmpty { null },
                         memo = f.memo.trim().ifEmpty { null },
+                        // 이미 나눠 기록된 회차는 원래 값을 유지한다
+                        installmentMonths = when {
+                            base.installmentIndex != null -> base.installmentMonths
+                            f.type == TransactionType.EXPENSE -> f.installmentMonths
+                            else -> null
+                        },
                         // 확인 대기 중이던 자동 인식 내역도 저장하면 확정된다
                         status = TransactionStatus.CONFIRMED,
                     ),

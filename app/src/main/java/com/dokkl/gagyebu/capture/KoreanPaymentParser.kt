@@ -8,7 +8,7 @@ import javax.inject.Inject
  * 국내 카드사·은행 결제 알림용 범용 파서.
  *
  * 카드사마다 형식이 다르지만 대부분 "기관명 + 승인/출금/입금 + 금액 + MM/DD HH:mm + 가맹점" 구성이라
- * 키워드와 위치로 추정한다. 특정 카드사가 자주 틀리면 그 카드사 전용 파서를 따로 만들어 앞에 두면 된다.
+ * 키워드와 위치로 추정한다. 금액은 원화가 우선이고, 원화가 없으면 외화(해외 결제)만 기록한다. 특정 카드사가 자주 틀리면 그 카드사 전용 파서를 따로 만들어 앞에 두면 된다.
  */
 class KoreanPaymentParser @Inject constructor() : PaymentParser {
 
@@ -36,7 +36,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         if (IGNORE_KEYWORDS.any { body.contains(it) }) return null
         if (PAYMENT_KEYWORDS.none { body.contains(it) }) return null
 
-        val amount = AmountExtractor.extract(body) ?: return null
+        val amount = AmountExtractor.extract(body)
+        val foreign = ForeignAmountExtractor.extract(body)
+        if (amount == null && foreign == null) return null
         val isCancellation = AmountExtractor.isCancellation(body)
         val type = if (!isCancellation && body.contains("입금") && !body.contains("출금")) {
             TransactionType.INCOME
@@ -53,6 +55,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             isCancellation = isCancellation,
             institution = institution,
             rawText = body,
+            foreign = foreign,
+            installmentMonths = InstallmentExtractor.extract(body),
         )
     }
 

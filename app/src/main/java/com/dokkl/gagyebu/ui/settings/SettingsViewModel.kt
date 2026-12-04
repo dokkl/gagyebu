@@ -1,7 +1,7 @@
 package com.dokkl.gagyebu.ui.settings
 
 import androidx.lifecycle.ViewModel
-import com.dokkl.gagyebu.capture.CaptureSettings
+import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.PaymentParser
 import com.dokkl.gagyebu.capture.SourceKind
 import com.dokkl.gagyebu.domain.TransactionType
@@ -16,16 +16,18 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val captureSettings: CaptureSettings,
+    private val appSettings: AppSettings,
     private val parser: PaymentParser,
 ) : ViewModel() {
 
-    val captureEnabled: StateFlow<Boolean> = captureSettings.enabled
+    val captureEnabled: StateFlow<Boolean> = appSettings.captureEnabled
+    val splitInstallments: StateFlow<Boolean> = appSettings.splitInstallments
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()
 
-    fun setCaptureEnabled(value: Boolean) = captureSettings.setEnabled(value)
+    fun setCaptureEnabled(value: Boolean) = appSettings.setCaptureEnabled(value)
+    fun setSplitInstallments(value: Boolean) = appSettings.setSplitInstallments(value)
 
     /** 알림 문구를 붙여넣어 파서가 어떻게 읽는지 확인한다. 아무것도 저장하지 않는다. */
     fun testParse(text: String) {
@@ -41,7 +43,9 @@ class SettingsViewModel @Inject constructor(
                         else -> "지출"
                     },
                 )
-                append(" ${formatWon(parsed.amount)}\n")
+                append(" ${parsed.amount?.let(::formatWon) ?: "(원화 없음)"}\n")
+                parsed.foreign?.let { append("해외 결제: ${it.currency} ${it.amount.toPlainString()}\n") }
+                parsed.installmentMonths?.let { append("할부: ${it}개월\n") }
                 append("기관: ${parsed.institution}\n")
                 append("가맹점: ${parsed.merchant ?: "(못 찾음)"}\n")
                 append("시각: ${parsed.occurredAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))}")

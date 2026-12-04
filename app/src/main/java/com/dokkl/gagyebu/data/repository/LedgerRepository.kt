@@ -1,7 +1,10 @@
 package com.dokkl.gagyebu.data.repository
 
 import com.dokkl.gagyebu.data.local.CategoryDao
+import androidx.room.withTransaction
+import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.CategoryGuesser
+import com.dokkl.gagyebu.data.local.AppDatabase
 import com.dokkl.gagyebu.data.local.CategoryEntity
 import com.dokkl.gagyebu.data.local.MerchantCategoryRule
 import com.dokkl.gagyebu.data.local.MerchantRuleDao
@@ -9,6 +12,7 @@ import com.dokkl.gagyebu.data.local.TransactionDao
 import com.dokkl.gagyebu.data.local.TransactionEntity
 import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.CategorySum
+import com.dokkl.gagyebu.domain.InstallmentPlanner
 import com.dokkl.gagyebu.domain.MonthTotal
 import com.dokkl.gagyebu.domain.MonthlySummary
 import com.dokkl.gagyebu.domain.TransactionSource
@@ -27,6 +31,8 @@ class LedgerRepository @Inject constructor(
     private val transactionDao: TransactionDao,
     private val categoryDao: CategoryDao,
     private val merchantRuleDao: MerchantRuleDao,
+    private val db: AppDatabase,
+    private val settings: AppSettings,
 ) {
     fun observeTransactions(month: YearMonth): Flow<List<TransactionWithCategory>> =
         transactionDao.observeConfirmed(month.atDay(1), month.atEndOfMonth())
@@ -62,11 +68,49 @@ class LedgerRepository @Inject constructor(
     suspend fun findTransaction(id: Long): TransactionWithCategory? = transactionDao.findById(id)
 
     suspend fun save(entity: TransactionEntity) {
-        if (entity.id == 0L) transactionDao.insert(entity) else transactionDao.update(entity)
+        persist(entity)
         learnMerchantRule(entity)
     }
 
-    suspend fun delete(entity: TransactionEntity) = transactionDao.delete(entity)
+    /** 매월 나눠 기록한 할부의 한 회차를 지우면 묶음 전체를 지운다. */
+    suspend fun delete(entity: TransactionEntity) {
+        val groupId = entity.installmentGroupId
+        if (groupId != null) transactionDao.deleteWithInstallments(groupId) else transactionDao.delete(entity)
+    }
+
+    /**
+     * 저장. 확정되는 할부 지출이고 "매월 나눠 기록" 설정이면 회차별 내역으로 나눈다.
+     * 1회차는 원래 내역(id)을 그대로 쓰고, 그 id 를 묶음 id 로 쓴다.
+     */
+    private suspend fun persist(entity: TransactionEntity) {
+        val months = entity.installmentMonths
+        val shouldSplit = months != null && months >= 2 &&
+            entity.installmentIndex == null &&
+            entity.status == TransactionStatus.CONFIRMED &&
+            entity.type == TransactionType.EXPENSE &&
+            !entity.isCancellation &&
+            settings.splitInstallments.value
+        if (!shouldSplit) {
+            if (entity.id == 0L) transactionDao.insert(entity) else transactionDao.update(entity)
+            return
+        }
+        db.withTransaction {
+            val firstId = if (entity.id == 0L) transactionDao.insert(entity) else entity.id
+            InstallmentPlanner.split(entity.amount, months!!, entity.date).forEach { part ->
+                val row = entity.copy(
+                    id = if (part.index == 1) firstId else 0,
+                    amount = part.amount,
+                    date = part.date,
+                    installmentIndex = part.index,
+                    installmentGroupId = firstId,
+                    // 중복 판정 키는 1회차에만 남긴다
+                    dedupKey = if (part.index == 1) entity.dedupKey else null,
+                    occurredAt = if (part.index == 1) entity.occurredAt else null,
+                )
+                if (part.index == 1) transactionDao.update(row) else transactionDao.insert(row)
+            }
+        }
+    }
 
     // ---------- 확인 대기함 ----------
 
@@ -81,25 +125,38 @@ class LedgerRepository @Inject constructor(
      */
     suspend fun confirm(entity: TransactionEntity) {
         if (entity.isCancellation) {
-            entity.cancelsTransactionId?.let { transactionDao.deleteById(it) }
+            entity.cancelsTransactionId?.let { transactionDao.deleteWithInstallments(it) }
             transactionDao.delete(entity)
             return
         }
+        // 해외 결제로 원화 금액이 아직 없으면 확정할 수 없다
+        if (entity.amount == 0L) return
         val confirmed = entity.copy(status = TransactionStatus.CONFIRMED)
-        transactionDao.update(confirmed)
+        persist(confirmed)
         learnMerchantRule(confirmed)
     }
 
+    /** 원화 금액이 없는 해외 결제는 건너뛴다 */
     suspend fun confirmAll(entities: List<TransactionEntity>) = entities.forEach { confirm(it) }
 
     // ---------- 자동 인식 저장 ----------
 
-    suspend fun existsSimilar(type: TransactionType, amount: Long, isCancellation: Boolean, from: Long, to: Long): Boolean =
-        transactionDao.existsSimilar(type, amount, isCancellation, from, to)
+    suspend fun existsSimilar(
+        type: TransactionType,
+        amount: Long,
+        isCancellation: Boolean,
+        foreignAmount: String?,
+        from: Long,
+        to: Long,
+    ): Boolean = transactionDao.existsSimilar(type, amount, isCancellation, foreignAmount, from, to)
 
+    /**
+     * 승인취소의 원거래: 같은 금액·가맹점 → 같은 금액 → 합계가 같은 할부 묶음(의 1회차) 순으로 찾는다.
+     */
     suspend fun findCancelTarget(amount: Long, merchant: String?, since: LocalDate): TransactionEntity? =
         transactionDao.findCancelTarget(amount, merchant, since)
-            ?: if (merchant != null) transactionDao.findCancelTarget(amount, null, since) else null
+            ?: merchant?.let { transactionDao.findCancelTarget(amount, null, since) }
+            ?: transactionDao.findInstallmentGroupByTotal(amount, since)?.let { transactionDao.findEntityById(it) }
 
     /** @return 새 id, dedupKey 가 겹쳐 무시되면 -1 */
     suspend fun insertCaptured(entity: TransactionEntity): Long = transactionDao.insertIgnore(entity)

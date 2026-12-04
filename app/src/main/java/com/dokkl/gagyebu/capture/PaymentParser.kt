@@ -14,12 +14,16 @@ import java.time.ZoneId
  */
 data class ParsedPayment(
     val type: TransactionType,
-    val amount: Long,
+    /** 원화 금액. 해외 결제로 원화가 알림에 없으면 null */
+    val amount: Long?,
     val merchant: String?,
     val occurredAt: LocalDateTime,
     val isCancellation: Boolean,
     val institution: String,
     val rawText: String,
+    val foreign: ForeignAmount? = null,
+    /** 할부 개월 수 (2 이상). 일시불이면 null */
+    val installmentMonths: Int? = null,
 ) {
     fun occurredAtMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
         occurredAt.atZone(zone).toInstant().toEpochMilli()

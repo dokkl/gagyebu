@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -14,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +40,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val captureEnabled by viewModel.captureEnabled.collectAsStateWithLifecycle()
     val testResult by viewModel.testResult.collectAsStateWithLifecycle()
+    val splitInstallments by viewModel.splitInstallments.collectAsStateWithLifecycle()
     var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
     var showDisclosure by remember { mutableStateOf(false) }
     var testInput by remember { mutableStateOf("") }
@@ -71,6 +75,26 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 )
                 Button(onClick = { showDisclosure = true }) { Text("알림 접근 허용하기") }
             }
+        }
+
+        SectionCard("할부 기록 방식") {
+            InstallmentOption(
+                title = "결제한 달에 전액 기록",
+                description = "카드 승인 금액 그대로 기록합니다.",
+                selected = !splitInstallments,
+                onSelect = { viewModel.setSplitInstallments(false) },
+            )
+            InstallmentOption(
+                title = "매월 나눠 기록",
+                description = "예: 30만원 3개월 → 매월 10만원씩 3건. 실제 지출 흐름에 가깝습니다.",
+                selected = splitInstallments,
+                onSelect = { viewModel.setSplitInstallments(true) },
+            )
+            Text(
+                "바꾼 설정은 이후 확정하는 할부부터 적용됩니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         SectionCard("지원 금융기관") {
@@ -132,6 +156,20 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             },
             dismissButton = { TextButton(onClick = { showDisclosure = false }) { Text("나중에") } },
         )
+    }
+}
+
+@Composable
+private fun InstallmentOption(title: String, description: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

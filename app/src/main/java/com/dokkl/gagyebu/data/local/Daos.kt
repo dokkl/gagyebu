@@ -74,17 +74,26 @@ interface TransactionDao {
         SELECT EXISTS(
             SELECT 1 FROM transactions
             WHERE type = :type AND amount = :amount AND isCancellation = :isCancellation
+              AND foreignAmount IS :foreignAmount
               AND occurredAt BETWEEN :from AND :to
         )
         """
     )
-    suspend fun existsSimilar(type: TransactionType, amount: Long, isCancellation: Boolean, from: Long, to: Long): Boolean
+    suspend fun existsSimilar(
+        type: TransactionType,
+        amount: Long,
+        isCancellation: Boolean,
+        foreignAmount: String?,
+        from: Long,
+        to: Long,
+    ): Boolean
 
     /** 승인취소의 원거래 후보. merchant 가 null 이면 가맹점 조건 없이 찾는다. */
     @Query(
         """
         SELECT * FROM transactions
         WHERE type = 'EXPENSE' AND isCancellation = 0 AND amount = :amount
+          AND installmentIndex IS NULL
           AND (:merchant IS NULL OR merchant = :merchant)
           AND date >= :since
         ORDER BY date DESC, createdAt DESC
@@ -102,6 +111,26 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /** 내역 하나, 또는 그 내역이 1회차인 할부 묶음 전체를 지운다 */
+    @Query("DELETE FROM transactions WHERE id = :id OR installmentGroupId = :id")
+    suspend fun deleteWithInstallments(id: Long)
+
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun findEntityById(id: Long): TransactionEntity?
+
+    /** 승인취소 금액과 합계가 같은, 매월 나눠 기록한 할부 묶음 */
+    @Query(
+        """
+        SELECT installmentGroupId FROM transactions
+        WHERE installmentGroupId IS NOT NULL
+        GROUP BY installmentGroupId
+        HAVING SUM(amount) = :amount AND MIN(date) >= :since
+        ORDER BY installmentGroupId DESC
+        LIMIT 1
+        """
+    )
+    suspend fun findInstallmentGroupByTotal(amount: Long, since: LocalDate): Long?
 
     @Update
     suspend fun update(entity: TransactionEntity)

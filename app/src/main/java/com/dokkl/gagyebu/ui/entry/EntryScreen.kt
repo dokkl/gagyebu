@@ -92,6 +92,14 @@ fun EntryScreen(
         ) {
             TypeToggle(selected = form.type, onSelect = viewModel::onTypeChange)
 
+            state.foreignLabel?.let { foreign ->
+                Text(
+                    "해외 결제 $foreign · 카드사에서 청구된 원화 금액을 입력하세요.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
             OutlinedTextField(
                 value = form.amountText,
                 onValueChange = viewModel::onAmountChange,
@@ -113,6 +121,30 @@ fun EntryScreen(
                         onClick = { viewModel.onCategorySelect(category.id) },
                         label = { Text(category.name) },
                     )
+                }
+            }
+
+            if (form.type == TransactionType.EXPENSE) {
+                val locked = state.lockedInstallmentLabel
+                if (locked != null) {
+                    Text(locked, style = MaterialTheme.typography.labelLarge)
+                } else {
+                    Text("할부", style = MaterialTheme.typography.labelLarge)
+                    val options = (listOf(2, 3, 6, 10, 12, 24) + listOfNotNull(form.installmentMonths)).distinct().sorted()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = form.installmentMonths == null,
+                            onClick = { viewModel.onInstallmentChange(null) },
+                            label = { Text("일시불") },
+                        )
+                        options.forEach { months ->
+                            FilterChip(
+                                selected = form.installmentMonths == months,
+                                onClick = { viewModel.onInstallmentChange(months) },
+                                label = { Text("${months}개월") },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -170,7 +202,12 @@ fun EntryScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("내역 삭제") },
-            text = { Text("이 내역을 삭제할까요?") },
+            text = {
+                Text(
+                    if (state.lockedInstallmentLabel != null) "매월 나눠 기록된 할부 내역 전체가 삭제됩니다."
+                    else "이 내역을 삭제할까요?",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { showDeleteConfirm = false; viewModel.delete() }) { Text("삭제") }
             },

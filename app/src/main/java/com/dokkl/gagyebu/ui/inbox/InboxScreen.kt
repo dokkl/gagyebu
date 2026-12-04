@@ -35,7 +35,10 @@ import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
 import com.dokkl.gagyebu.ui.theme.IncomeColor
+import com.dokkl.gagyebu.util.foreignLabel
 import com.dokkl.gagyebu.util.formatWon
+import com.dokkl.gagyebu.util.installmentLabel
+import com.dokkl.gagyebu.util.needsKrwAmount
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -56,6 +59,7 @@ fun InboxScreen(
         ) {
             Text("확인 대기 ${items.size}건", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (items.isNotEmpty()) {
+                // 원화 금액이 없는 해외 결제는 모두 확정에서 빠진다
                 TextButton(onClick = viewModel::confirmAll) { Text("모두 확정") }
             }
         }
@@ -112,16 +116,29 @@ private fun PendingCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(item.category.name, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        listOfNotNull(item.category.name, tx.foreignLabel(), tx.installmentLabel()).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 Text(
                     text = when {
+                        tx.needsKrwAmount -> "원화 미정"
+                        tx.isCancellation && tx.amount == 0L -> "취소"
                         tx.isCancellation -> "취소 ${formatWon(tx.amount)}"
                         isIncome -> "+${formatWon(tx.amount)}"
                         else -> "-${formatWon(tx.amount)}"
                     },
                     color = if (isIncome) IncomeColor else ExpenseColor,
                     fontWeight = FontWeight.SemiBold,
+                )
+            }
+            if (tx.needsKrwAmount) {
+                Text(
+                    "해외 결제는 청구된 원화 금액을 입력해야 확정할 수 있습니다. 카드 명세서나 앱에서 확인 후 [수정]을 눌러 입력하세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             if (tx.isCancellation) {
@@ -141,7 +158,9 @@ private fun PendingCard(
                 if (!tx.isCancellation) {
                     OutlinedButton(onClick = onEdit) { Text("수정") }
                 }
-                Button(onClick = onConfirm) { Text(if (tx.isCancellation) "반영" else "확정") }
+                Button(onClick = onConfirm, enabled = !tx.needsKrwAmount) {
+                    Text(if (tx.isCancellation) "반영" else "확정")
+                }
             }
         }
     }

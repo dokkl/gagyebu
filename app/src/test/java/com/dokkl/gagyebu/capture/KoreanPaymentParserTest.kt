@@ -83,6 +83,35 @@ class KoreanPaymentParserTest {
     }
 
     @Test
+    fun `해외 결제는 외화만 기록하고 원화는 비운다`() {
+        val p = sms("[신한카드] 해외승인 홍*동 USD 12.99 12/04 12:31 NETFLIX.COM")!!
+        assertNull(p.amount)
+        assertEquals("USD", p.foreign?.currency)
+        assertEquals("12.99", p.foreign?.amount?.toPlainString())
+        assertEquals("NETFLIX.COM", p.merchant)
+    }
+
+    @Test
+    fun `해외 결제 알림에 원화가 있으면 원화를 쓴다`() {
+        val p = sms("[KB국민카드] 해외승인 USD 12.99 (원화 17,532원) 12/04 12:31 AMAZON")!!
+        assertEquals(17_532L, p.amount)
+        assertEquals("USD", p.foreign?.currency)
+    }
+
+    @Test
+    fun `할부 개월 수를 읽는다`() {
+        val p = sms("[삼성카드] 승인 360,000원 03개월 12/04 12:31 하이마트")!!
+        assertEquals(360_000L, p.amount)
+        assertEquals(3, p.installmentMonths)
+        assertEquals("하이마트", p.merchant)
+    }
+
+    @Test
+    fun `일시불은 할부가 아니다`() {
+        assertNull(sms("[신한카드] 승인 12,500원 일시불 12/04 12:31 스타벅스")!!.installmentMonths)
+    }
+
+    @Test
     fun `카드대금 출금은 이중 계산을 막기 위해 무시한다`() {
         assertNull(sms("[신한은행] 출금 523,000원 12/10 신한카드 카드대금 잔액 1,000,000원"))
     }
