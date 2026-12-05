@@ -1,5 +1,11 @@
 package com.dokkl.gagyebu.screenshot
 
+import com.dokkl.gagyebu.ui.theme.Jua
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
 import com.dokkl.gagyebu.ui.components.MascotMood
 import com.dokkl.gagyebu.ui.components.Mascot
 import com.dokkl.gagyebu.R
@@ -127,6 +133,15 @@ class EmptyScreenshotTest : ScreenshotTestBase("light", withData = false)
 @Config(qualifiers = "+night")
 class DarkScreenshotTest : ScreenshotTestBase("dark")
 
+/** 플레이스토어용: 360x640dp, xxhdpi = 1080x1920px (9:16). scripts/make_store_assets.py 가 문구를 얹는다 */
+@HiltAndroidTest
+@Config(qualifiers = "w360dp-h640dp-xxhdpi")
+class StoreLightScreenshotTest : ScreenshotTestBase("store_light")
+
+@HiltAndroidTest
+@Config(qualifiers = "w360dp-h640dp-night-xxhdpi")
+class StoreDarkScreenshotTest : ScreenshotTestBase("store_dark")
+
 /**
  * 카테고리 편집 창은 따로 띄워 찍는다.
  * Robolectric 에서 다이얼로그 안 입력칸이 폰 크기 화면 설정일 때 idle 이 되지 않아(앱 동작과 무관), Robolectric 기본 화면을 쓴다.
@@ -180,5 +195,39 @@ class MascotScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/icon-512.png")
+    }
+}
+
+/** 플레이스토어 대표 이미지 (1024x500px). mdpi 라서 1dp = 1px, 1sp = 1px */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w1024dp-h500dp-land-mdpi")
+class FeatureGraphicTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun featureGraphic() {
+        compose.setContent {
+            GagyebuTheme(darkTheme = false) {
+                Row(
+                    Modifier
+                        .size(1024.dp, 500.dp)
+                        .background(Brush.linearGradient(listOf(Color(0xFFFFE3D8), Color(0xFFFFF4EE), Color(0xFFD4F3E9))))
+                        .padding(horizontal = 72.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(48.dp),
+                ) {
+                    Mascot(MascotMood.CHEER, size = 340.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("가계부", fontFamily = Jua, fontSize = 112.sp, lineHeight = 120.sp, color = Color(0xFF5A2A20))
+                        Text(
+                            "결제 알림이 오면\n저금이가 알아서 기록해요",
+                            fontFamily = Jua, fontSize = 40.sp, lineHeight = 52.sp, color = Color(0xFF7A4A3E),
+                        )
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/feature-graphic.png")
     }
 }

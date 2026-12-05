@@ -171,6 +171,37 @@ Android Studio(최신 안정판)에서 프로젝트 폴더를 열면 Gradle Sync
 - 그래서 AGP 9.1·compileSdk 37 을 요구하는 최신 라이브러리는 쓸 수 없고, 그 직전 버전으로 맞췄습니다: Compose BOM 2026.06.01, core 1.18, lifecycle 2.10, navigation 2.9, hilt-navigation-compose 1.3, Hilt 2.58(2.59부터 AGP 9 필요).
 - 다음 해 요건(API 37)이 오기 전에 AGP 9로 옮기고 라이브러리를 함께 올리세요.
 
+## 플레이스토어 출시 자료
+
+| 자료 | 위치 |
+|---|---|
+| 등록정보·데이터 보안·금융 기능·콘텐츠 등급 답변 초안 | [`store/listing.md`](store/listing.md) |
+| 휴대전화 스크린샷 (1080×1920, 6장) | `store/screenshots/01.png` ~ `06.png` |
+| 그래픽 이미지 (1024×500) | `store/feature-graphic.png` |
+| 앱 아이콘 (512×512) | `store/icon-512.png` |
+| 개인정보처리방침 | `docs/privacy.html` → https://dokkl.github.io/gagyebu/privacy.html |
+
+### 스토어 이미지 다시 만들기
+스크린샷은 실제 화면을 Roborazzi 로 캡처한 뒤 문구와 배경을 입혀 만듭니다. 화면을 바꿨다면 아래 두 단계로 다시 만드세요.
+
+```bash
+./gradlew testPlayDebugUnitTest -Pscreenshots
+python3 scripts/make_store_assets.py
+```
+
+- 첫 줄이 `app/build/outputs/roborazzi/` 에 화면(`StoreLight`·`StoreDark`, 360×640dp)과 그래픽 이미지 원본(`FeatureGraphicTest`)을 그립니다.
+- 둘째 줄은 Pillow 가 필요합니다(`pip install pillow`). 문구는 스크립트의 `PAGES` 에서 고칩니다.
+- 제목 글꼴 Jua 에는 가운뎃점(·) 같은 일부 문자가 없습니다. 스크립트가 없는 글자를 찾으면 멈추니 다른 문자로 바꾸세요.
+
+### 개인정보처리방침 페이지 (GitHub Pages)
+`docs/` 폴더를 GitHub Pages 로 공개해 개인정보처리방침 URL 로 씁니다.
+
+1. GitHub 저장소 → **Settings → Pages**
+2. Source: **Deploy from a branch**, Branch: **main**, 폴더: **/docs** → Save
+3. 1~2분 뒤 https://dokkl.github.io/gagyebu/privacy.html 이 열리는지 확인
+
+저장소가 공개(public)여야 무료 계정에서 Pages 를 쓸 수 있습니다. 앱이 정보를 처리하는 방식(권한, 백업, 외부 전송)이 바뀌면 이 페이지와 `store/listing.md` 의 데이터 보안 답변을 함께 고치세요.
+
 ## 데이터 모델
 
 - `categories`: 이름, 유형(INCOME/EXPENSE), 색상, 정렬 순서
