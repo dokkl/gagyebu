@@ -22,6 +22,14 @@ class CategoryGuesserTest {
     }
 
     @Test
+    fun `키즈카페는 카페가 아니라 육아`() {
+        assertEquals("육아", CategoryGuesser.guess("점핑키즈카페 송파점", EXPENSE))
+        assertEquals("육아", CategoryGuesser.guess("토이저러스 잠실", EXPENSE))
+        assertEquals("카페·간식", CategoryGuesser.guess("스타벅스", EXPENSE))
+        assertEquals("의료·건강", CategoryGuesser.guess("튼튼소아과의원", EXPENSE))
+    }
+
+    @Test
     fun `모르는 가맹점은 null, 기본값은 기타`() {
         assertNull(CategoryGuesser.guess("알수없는상점", EXPENSE))
         assertNull(CategoryGuesser.guess(null, EXPENSE))
