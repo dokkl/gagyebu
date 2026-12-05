@@ -25,16 +25,20 @@ class CaptureProcessor @Inject constructor(
         if (!settings.captureEnabled.value) return CaptureResult.DISABLED
         val postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(postedAtMillis), zone)
         val parsed = parser.parse(packageName, title, text, postedAt) ?: return CaptureResult.NOT_PAYMENT
-        return if (parsed.isCancellation) saveCancellation(parsed) else savePending(parsed)
+        return save(parsed, TransactionSource.NOTIFICATION)
     }
 
-    private suspend fun savePending(p: ParsedPayment): CaptureResult {
+    /** 파싱된 결제를 확인 대기함에 저장한다. 실시간 알림과 가져오기가 같은 중복·취소 처리를 쓴다. */
+    suspend fun save(parsed: ParsedPayment, source: TransactionSource): CaptureResult =
+        if (parsed.isCancellation) saveCancellation(parsed, source) else savePending(parsed, source)
+
+    private suspend fun savePending(p: ParsedPayment, source: TransactionSource): CaptureResult {
         val at = p.occurredAtMillis(zone)
         if (isDuplicate(p, at)) {
             return CaptureResult.DUPLICATE
         }
         val id = repository.insertCaptured(
-            p.toEntity(categoryId = repository.resolveCategoryId(p.merchant, p.type), at = at),
+            p.toEntity(categoryId = repository.resolveCategoryId(p.merchant, p.type), at = at, source = source),
         )
         return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.SAVED
     }
@@ -44,7 +48,7 @@ class CaptureProcessor @Inject constructor(
      * - 원거래가 아직 확인 대기 중이면 사용자가 볼 필요 없이 바로 지운다.
      * - 원거래가 이미 확정됐거나 못 찾으면 취소 내역을 확인 대기함에 넣는다. 확정하면 원거래와 함께 삭제된다.
      */
-    private suspend fun saveCancellation(p: ParsedPayment): CaptureResult {
+    private suspend fun saveCancellation(p: ParsedPayment, source: TransactionSource): CaptureResult {
         val at = p.occurredAtMillis(zone)
         if (isDuplicate(p, at)) return CaptureResult.DUPLICATE
         // 원화 금액이 없는 해외 결제 취소는 원거래를 금액으로 찾을 수 없다
@@ -57,7 +61,7 @@ class CaptureProcessor @Inject constructor(
         }
         val categoryId = original?.categoryId ?: repository.resolveCategoryId(null, TransactionType.EXPENSE)
         val id = repository.insertCaptured(
-            p.toEntity(categoryId, at).copy(cancelsTransactionId = original?.id, memo = "승인취소"),
+            p.toEntity(categoryId, at, source).copy(cancelsTransactionId = original?.id, memo = "승인취소"),
         )
         return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.CANCEL_PENDING
     }
@@ -71,14 +75,14 @@ class CaptureProcessor @Inject constructor(
         to = at + DUPLICATE_WINDOW_MS,
     )
 
-    private fun ParsedPayment.toEntity(categoryId: Long, at: Long) = TransactionEntity(
+    private fun ParsedPayment.toEntity(categoryId: Long, at: Long, source: TransactionSource) = TransactionEntity(
         type = type,
         // 0 = 원화 미정 (해외 결제). 확인 대기함에서 원화를 입력해야 확정된다.
         amount = amount ?: 0,
         categoryId = categoryId,
         date = occurredAt.toLocalDate(),
         merchant = merchant,
-        source = TransactionSource.NOTIFICATION,
+        source = source,
         status = TransactionStatus.PENDING,
         rawText = rawText,
         dedupKey = dedupKey(),

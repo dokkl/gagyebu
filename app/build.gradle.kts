@@ -19,6 +19,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    /*
+     * 배포 경로별 빌드
+     * - play: 플레이스토어용. 제한 권한(READ_SMS) 없음. 붙여넣기·공유로만 지난 문자를 가져온다.
+     * - full: 개인 사용(직접 설치)용. READ_SMS 로 지난 문자를 직접 조회한다.
+     * 같은 applicationId 를 써서 데이터가 이어진다 (단, 서명이 같아야 덮어 설치된다).
+     */
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("full") {
+            dimension = "distribution"
+            versionNameSuffix = "-full"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

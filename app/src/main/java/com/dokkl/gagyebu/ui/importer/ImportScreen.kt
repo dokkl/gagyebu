@@ -1,0 +1,286 @@
+package com.dokkl.gagyebu.ui.importer
+
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.capture.ParsedPayment
+import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.ui.theme.ExpenseColor
+import com.dokkl.gagyebu.ui.theme.IncomeColor
+import com.dokkl.gagyebu.util.formatWon
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+private val dateFormatter = DateTimeFormatter.ofPattern("yyyy.M.d")
+private val timeFormatter = DateTimeFormatter.ofPattern("M/d HH:mm")
+private const val PREVIEW_LIMIT = 50
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImportScreen(
+    onBack: () -> Unit,
+    onOpenInbox: () -> Unit,
+    viewModel: ImportViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var showSmsDisclosure by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.scanSms() else viewModel.onPermissionDenied()
+    }
+
+    fun startSmsScan() {
+        val permission = state.smsPermission
+        if (permission == null || ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            viewModel.scanSms()
+        } else {
+            showSmsDisclosure = true
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("지난 문자 가져오기") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth())
+
+            state.result?.let { result ->
+                ResultCard(result, onOpenInbox)
+            }
+
+            state.preview?.let { preview ->
+                PreviewCard(preview, working = state.working, onSave = viewModel::saveAll)
+            }
+
+            if (state.smsAvailable) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("문자에서 가져오기", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "기간 안에 받은 문자 중 결제 문자만 골라 확인 대기함에 넣습니다. 결제가 아닌 문자는 저장하지 않습니다.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DateButton("시작", state.from, viewModel::onFromChange, Modifier.weight(1f))
+                            DateButton("끝", state.to, viewModel::onToChange, Modifier.weight(1f))
+                        }
+                        Button(onClick = ::startSmsScan, enabled = !state.working, modifier = Modifier.fillMaxWidth()) {
+                            Text("문자 검색")
+                        }
+                    }
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("붙여넣기로 가져오기", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "문자 앱에서 결제 문자를 여러 개 골라 복사해 붙여넣거나, 문자 앱의 '공유 → 가계부'로 보내세요. " +
+                            "메시지가 빈 줄이나 [Web발신], [카드사명]으로 구분되면 한 번에 여러 건을 인식합니다.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(
+                        value = state.pasteText,
+                        onValueChange = viewModel::onPasteChange,
+                        placeholder = { Text("[신한카드] 승인 12,500원 12/04 12:31 스타벅스\n\n[KB국민체크] 승인 4,800원 12/04 18:02 GS25") },
+                        minLines = 5,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Button(
+                        onClick = viewModel::analyzePaste,
+                        enabled = state.pasteText.isNotBlank() && !state.working,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("분석하기") }
+                }
+            }
+        }
+    }
+
+    if (showSmsDisclosure) {
+        // 시스템 권한 창을 띄우기 전에 앱 안에서 목적을 먼저 알린다
+        AlertDialog(
+            onDismissRequest = { showSmsDisclosure = false },
+            title = { Text("문자 읽기 권한 안내") },
+            text = {
+                Text(
+                    "지난 결제 내역을 가져오기 위해 선택한 기간의 문자를 읽습니다.\n\n" +
+                        "• 카드사·은행의 결제 문자만 분석합니다\n" +
+                        "• 결제가 아닌 문자는 저장하지 않습니다\n" +
+                        "• 가져온 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다\n" +
+                        "• 가져오기 버튼을 누를 때만 읽습니다",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSmsDisclosure = false
+                    state.smsPermission?.let { permissionLauncher.launch(it) }
+                }) { Text("동의하고 계속") }
+            },
+            dismissButton = { TextButton(onClick = { showSmsDisclosure = false }) { Text("취소") } },
+        )
+    }
+
+    state.message?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissMessage,
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = viewModel::dismissMessage) { Text("확인") } },
+        )
+    }
+}
+
+@Composable
+private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "${preview.scannedLabel} 중 결제 ${preview.payments.size}건을 찾았습니다",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (preview.payments.isEmpty()) {
+                Text(
+                    "결제 문자를 찾지 못했습니다. 기간을 넓히거나, 설정 탭의 인식 테스트로 문구가 인식되는지 확인해 보세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                return@Column
+            }
+            preview.payments.take(PREVIEW_LIMIT).forEach { PaymentLine(it) }
+            if (preview.payments.size > PREVIEW_LIMIT) {
+                Text("외 ${preview.payments.size - PREVIEW_LIMIT}건", style = MaterialTheme.typography.bodySmall)
+            }
+            HorizontalDivider()
+            Text(
+                "이미 들어와 있는 내역과 겹치는 건은 자동으로 건너뜁니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onSave, enabled = !working, modifier = Modifier.fillMaxWidth()) {
+                Text("확인 대기함에 ${preview.payments.size}건 넣기")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentLine(p: ParsedPayment) {
+    val isIncome = p.type == TransactionType.INCOME
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(p.occurredAt.format(timeFormatter), style = MaterialTheme.typography.bodySmall)
+        Text(
+            listOfNotNull(p.merchant ?: p.institution, "취소".takeIf { p.isCancellation }).joinToString(" · "),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            p.amount?.let { (if (isIncome) "+" else "-") + formatWon(it) }
+                ?: p.foreign?.let { "${it.currency} ${it.amount.toPlainString()}" }.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = if (isIncome) IncomeColor else ExpenseColor,
+        )
+    }
+}
+
+@Composable
+private fun ResultCard(result: ImportResult, onOpenInbox: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("가져오기 완료", style = MaterialTheme.typography.titleSmall)
+            Text(
+                buildString {
+                    append("확인 대기함에 ${result.saved}건을 넣었습니다.")
+                    if (result.duplicates > 0) append("\n이미 있는 내역 ${result.duplicates}건은 건너뛰었습니다.")
+                    if (result.cancellationsApplied > 0) append("\n승인취소 ${result.cancellationsApplied}건은 원거래와 함께 정리했습니다.")
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (result.saved > 0) {
+                OutlinedButton(onClick = onOpenInbox) { Text("확인 대기함 열기") }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateButton(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, modifier = modifier) {
+        Text("$label ${date.format(dateFormatter)}")
+    }
+    if (open) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let {
+                        onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
+                    open = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("취소") } },
+        ) { DatePicker(state = pickerState) }
+    }
+}

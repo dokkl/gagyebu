@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,6 +30,7 @@ import androidx.navigation.navArgument
 import com.dokkl.gagyebu.ui.categories.CategoryManageScreen
 import com.dokkl.gagyebu.ui.category.CategoryTransactionsScreen
 import com.dokkl.gagyebu.ui.entry.EntryScreen
+import com.dokkl.gagyebu.ui.importer.ImportScreen
 import com.dokkl.gagyebu.ui.inbox.InboxScreen
 import com.dokkl.gagyebu.ui.settings.SettingsScreen
 import com.dokkl.gagyebu.ui.stats.StatsScreen
@@ -44,6 +46,7 @@ object Routes {
     fun entry(id: Long? = null) = if (id == null) "entry" else "entry?id=$id"
 
     const val CATEGORY_MANAGE = "categories"
+    const val IMPORT = "import"
     const val CATEGORY = "category/{categoryId}?month={month}"
     fun category(categoryId: Long, month: YearMonth) = "category/$categoryId?month=$month"
 }
@@ -61,6 +64,12 @@ private val topLevels = listOf(
 fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val pendingCount by viewModel.pendingCount.collectAsStateWithLifecycle()
+    val sharedText by viewModel.sharedText.collectAsStateWithLifecycle()
+
+    // 문자 앱에서 "공유 → 가계부"로 들어오면 가져오기 화면을 연다 (텍스트는 화면의 ViewModel 이 가져간다)
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) navController.navigate(Routes.IMPORT) { launchSingleTop = true }
+    }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
 
@@ -127,7 +136,21 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
                 InboxScreen(onEdit = { id -> navController.navigate(Routes.entry(id)) })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(onManageCategories = { navController.navigate(Routes.CATEGORY_MANAGE) })
+                SettingsScreen(
+                    onManageCategories = { navController.navigate(Routes.CATEGORY_MANAGE) },
+                    onImport = { navController.navigate(Routes.IMPORT) },
+                )
+            }
+            composable(Routes.IMPORT) {
+                ImportScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenInbox = {
+                        navController.navigate(Routes.INBOX) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
+                )
             }
             composable(Routes.CATEGORY_MANAGE) {
                 CategoryManageScreen(onBack = { navController.popBackStack() })

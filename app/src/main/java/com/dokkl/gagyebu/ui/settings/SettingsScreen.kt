@@ -38,6 +38,7 @@ import com.dokkl.gagyebu.capture.NotificationAccess
 @Composable
 fun SettingsScreen(
     onManageCategories: () -> Unit,
+    onImport: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -78,6 +79,14 @@ fun SettingsScreen(
                 )
                 Button(onClick = { showDisclosure = true }) { Text("알림 접근 허용하기") }
             }
+        }
+
+        SectionCard("지난 문자 가져오기") {
+            Text(
+                "자동 인식을 켜기 전에 받은 결제 문자를 가져옵니다. 문자를 붙여넣거나 문자 앱에서 공유할 수도 있습니다.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(onClick = onImport) { Text("가져오기") }
         }
 
         SectionCard("카테고리") {

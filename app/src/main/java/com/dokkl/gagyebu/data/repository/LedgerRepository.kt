@@ -182,7 +182,7 @@ class LedgerRepository @Inject constructor(
 
     private suspend fun learnMerchantRule(entity: TransactionEntity) {
         val merchant = entity.merchant ?: return
-        if (entity.source != TransactionSource.NOTIFICATION || entity.status != TransactionStatus.CONFIRMED) return
+        if (entity.source == TransactionSource.MANUAL || entity.status != TransactionStatus.CONFIRMED) return
         merchantRuleDao.upsert(MerchantCategoryRule(merchant = merchant, categoryId = entity.categoryId))
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      full 빌드 전용: 지난 결제 문자 가져오기.
+      플레이스토어에서는 제한 권한이므로 play 빌드에는 넣지 않는다.
+    -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+</manifest>

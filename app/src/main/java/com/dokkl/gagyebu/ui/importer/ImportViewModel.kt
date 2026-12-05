@@ -1,0 +1,148 @@
+package com.dokkl.gagyebu.ui.importer
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dokkl.gagyebu.capture.CaptureProcessor
+import com.dokkl.gagyebu.capture.CaptureResult
+import com.dokkl.gagyebu.capture.ImportAnalyzer
+import com.dokkl.gagyebu.capture.MessageSplitter
+import com.dokkl.gagyebu.capture.ParsedPayment
+import com.dokkl.gagyebu.capture.PaymentParser
+import com.dokkl.gagyebu.capture.RawMessage
+import com.dokkl.gagyebu.capture.SharedTextHolder
+import com.dokkl.gagyebu.capture.SmsSource
+import com.dokkl.gagyebu.domain.TransactionSource
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import javax.inject.Inject
+
+/** 분석 결과 미리보기 */
+data class ImportPreview(
+    /** 어디서 왔는지 (화면 표시용): "문자 1,234건" / "붙여넣은 메시지 5건" */
+    val scannedLabel: String,
+    val payments: List<ParsedPayment>,
+)
+
+data class ImportResult(val saved: Int, val duplicates: Int, val cancellationsApplied: Int)
+
+data class ImportUiState(
+    val smsAvailable: Boolean = false,
+    val smsPermission: String? = null,
+    val from: LocalDate = defaultFrom(),
+    val to: LocalDate = LocalDate.now(),
+    val pasteText: String = "",
+    val working: Boolean = false,
+    val preview: ImportPreview? = null,
+    val result: ImportResult? = null,
+    val message: String? = null,
+)
+
+/** 기본 기간: 지난달 1일부터 오늘까지 (12/4 → 11/1 ~ 12/4) */
+fun defaultFrom(today: LocalDate = LocalDate.now()): LocalDate = today.minusMonths(1).withDayOfMonth(1)
+
+@HiltViewModel
+class ImportViewModel @Inject constructor(
+    private val smsSource: SmsSource,
+    private val parser: PaymentParser,
+    private val processor: CaptureProcessor,
+    sharedTextHolder: SharedTextHolder,
+) : ViewModel() {
+
+    private val zone = ZoneId.systemDefault()
+    private val _uiState = MutableStateFlow(
+        ImportUiState(smsAvailable = smsSource.isAvailable, smsPermission = smsSource.permission),
+    )
+    val uiState: StateFlow<ImportUiState> = _uiState.asStateFlow()
+
+    init {
+        // 문자 앱에서 공유로 들어오면 바로 분석한다 (화면이 열려 있는 동안 또 공유해도 받는다)
+        viewModelScope.launch {
+            sharedTextHolder.text.filterNotNull().collect {
+                val shared = sharedTextHolder.consume() ?: return@collect
+                _uiState.update { it.copy(pasteText = shared, working = false) }
+                analyzePaste()
+            }
+        }
+    }
+
+    fun onFromChange(date: LocalDate) = _uiState.update {
+        it.copy(from = date, to = maxOf(date, it.to), preview = null, result = null)
+    }
+
+    fun onToChange(date: LocalDate) = _uiState.update {
+        it.copy(to = date, from = minOf(date, it.from), preview = null, result = null)
+    }
+
+    fun onPasteChange(text: String) = _uiState.update { it.copy(pasteText = text, preview = null, result = null) }
+
+    fun onPermissionDenied() = _uiState.update {
+        it.copy(message = "문자 읽기 권한이 없어 가져올 수 없습니다. 붙여넣기로 가져오거나, 설정에서 권한을 허용해 주세요.")
+    }
+
+    fun dismissMessage() = _uiState.update { it.copy(message = null) }
+
+    /** full 빌드: 기간 안의 문자를 읽어 결제 문자만 고른다 */
+    fun scanSms() {
+        val s = _uiState.value
+        if (!s.smsAvailable || s.working) return
+        val fromMillis = s.from.atStartOfDay(zone).toInstant().toEpochMilli()
+        val toMillis = s.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
+        run(scannedLabel = { count -> "문자 ${"%,d".format(count)}건" }) { smsSource.read(fromMillis, toMillis) }
+    }
+
+    /** 붙여넣거나 공유받은 텍스트를 메시지 단위로 나눠 분석한다 */
+    fun analyzePaste() {
+        val text = _uiState.value.pasteText
+        if (text.isBlank() || _uiState.value.working) return
+        run(scannedLabel = { count -> "붙여넣은 메시지 ${count}건" }) {
+            MessageSplitter.split(text).map { RawMessage(it) }
+        }
+    }
+
+    private fun run(scannedLabel: (Int) -> String, load: suspend () -> List<RawMessage>) {
+        _uiState.update { it.copy(working = true, preview = null, result = null) }
+        viewModelScope.launch {
+            val outcome = runCatching {
+                val messages = load()
+                ImportPreview(scannedLabel(messages.size), ImportAnalyzer.analyze(parser, messages, LocalDateTime.now()))
+            }
+            _uiState.update {
+                outcome.fold(
+                    onSuccess = { preview -> it.copy(working = false, preview = preview) },
+                    onFailure = { e -> it.copy(working = false, message = "가져오지 못했습니다: ${e.message ?: e::class.simpleName}") },
+                )
+            }
+        }
+    }
+
+    /** 미리보기의 결제를 시간순으로 확인 대기함에 저장한다 (중복은 건너뜀) */
+    fun saveAll() {
+        val preview = _uiState.value.preview ?: return
+        if (_uiState.value.working) return
+        _uiState.update { it.copy(working = true) }
+        viewModelScope.launch {
+            var saved = 0
+            var duplicates = 0
+            var applied = 0
+            preview.payments.forEach { payment ->
+                when (processor.save(payment, TransactionSource.IMPORT)) {
+                    CaptureResult.SAVED, CaptureResult.CANCEL_PENDING -> saved++
+                    CaptureResult.CANCEL_APPLIED -> applied++
+                    CaptureResult.DUPLICATE -> duplicates++
+                    else -> Unit
+                }
+            }
+            _uiState.update {
+                it.copy(working = false, preview = null, pasteText = "", result = ImportResult(saved, duplicates, applied))
+            }
+        }
+    }
+}
