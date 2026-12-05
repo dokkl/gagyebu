@@ -118,6 +118,24 @@ Android Studio(최신 안정판)에서 프로젝트 폴더를 열면 Gradle Sync
 ./gradlew testFullDebugUnitTest testPlayDebugUnitTest  # 단위 테스트
 ```
 
+### 릴리즈 서명
+플레이스토어는 **Play 앱 서명**을 씁니다. 개발자가 만든 **업로드 키**로 서명해 올리면, 구글이 보관하는 앱 서명 키로 다시 서명해서 배포합니다.
+
+1. 업로드 키 만들기 (한 번만): 아래 스크립트가 `keystore/upload-keystore.jks` 와 `keystore.properties` 를 만듭니다. 두 파일은 git에 올라가지 않습니다.
+   ```bash
+   ./scripts/create-upload-keystore.sh
+   ```
+   직접 만들려면 `keystore.properties.example` 을 `keystore.properties` 로 복사해 값을 채우세요.
+2. 스토어 제출용 번들 만들기: `app/build/outputs/bundle/playRelease/app-play-release.aab`
+   ```bash
+   ./gradlew bundlePlayRelease
+   ```
+3. CI에서는 `keystore.properties` 대신 환경변수 `GAGYEBU_KEYSTORE_FILE`, `GAGYEBU_KEYSTORE_PASSWORD`, `GAGYEBU_KEY_ALIAS`, `GAGYEBU_KEY_PASSWORD` 를 씁니다.
+
+- 서명 정보가 하나도 없으면 릴리즈는 서명 없이 빌드됩니다. 일부만 있으면 빌드가 멈춥니다.
+- **키스토어 파일과 비밀번호는 꼭 백업하세요.** 업로드 키를 잃어버려도 Play Console에서 재설정을 요청할 수는 있지만, 처리되는 동안 업데이트를 올릴 수 없습니다.
+- 스토어에서 받은 앱은 구글의 앱 서명 키로 서명돼 있습니다. 그래서 직접 빌드한 `full` 릴리즈 APK로 덮어 설치할 수 없습니다. 바꾸려면 지우고 다시 설치해야 하고, 이때 데이터도 지워집니다.
+
 라이브러리 버전은 `gradle/libs.versions.toml` 에 모여 있습니다. 플레이스토어 출시 전에 Android Studio의 업데이트 제안에 따라 AGP, Compose BOM, `targetSdk` 를 최신으로 올리세요. 플레이는 매년 최소 `targetSdk` 기준을 올립니다.
 
 ## 데이터 모델

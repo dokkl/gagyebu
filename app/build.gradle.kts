@@ -1,9 +1,35 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+/*
+ * 릴리즈 서명 정보 (Spring 의 application-secret.yml 처럼 저장소 밖에 둔다)
+ * 1순위: 프로젝트 루트의 keystore.properties (gitignore 됨)
+ * 2순위: 환경변수 GAGYEBU_KEYSTORE_FILE / _PASSWORD / GAGYEBU_KEY_ALIAS / GAGYEBU_KEY_PASSWORD (CI 용)
+ * 둘 다 없으면 릴리즈는 서명 없이 만들어진다 (빌드는 되지만 업로드·설치 불가).
+ */
+val releaseSigning: Map<String, String>? = run {
+    val file = rootProject.file("keystore.properties")
+    val props = Properties().apply { if (file.exists()) file.inputStream().use { load(it) } }
+    fun value(key: String, env: String) = props.getProperty(key) ?: System.getenv(env)
+    val values = mapOf(
+        "storeFile" to value("storeFile", "GAGYEBU_KEYSTORE_FILE"),
+        "storePassword" to value("storePassword", "GAGYEBU_KEYSTORE_PASSWORD"),
+        "keyAlias" to value("keyAlias", "GAGYEBU_KEY_ALIAS"),
+        "keyPassword" to value("keyPassword", "GAGYEBU_KEY_PASSWORD"),
+    )
+    val missing = values.filterValues { it.isNullOrBlank() }.keys
+    when {
+        missing.isEmpty() -> values.mapValues { it.value!! }
+        missing.size == values.size -> null
+        else -> throw GradleException("릴리즈 서명 설정에 빠진 값이 있습니다: $missing (keystore.properties 확인)")
+    }
 }
 
 android {
@@ -36,8 +62,22 @@ android {
         }
     }
 
+    signingConfigs {
+        releaseSigning?.let { s ->
+            create("release") {
+                // 상대경로는 프로젝트 루트 기준
+                storeFile = rootProject.file(s.getValue("storeFile"))
+                storePassword = s.getValue("storePassword")
+                keyAlias = s.getValue("keyAlias")
+                keyPassword = s.getValue("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // play·full 모두 같은 업로드 키로 서명한다
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

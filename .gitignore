@@ -13,3 +13,5 @@
 *.keystore
 *.jks
 /dist/
+keystore.properties
+/keystore/
