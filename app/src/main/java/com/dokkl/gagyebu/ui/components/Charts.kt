@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.components
 
+import com.dokkl.gagyebu.ui.theme.AmountLarge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ fun DonutChart(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(centerLabel, style = MaterialTheme.typography.labelMedium)
-            Text(centerValue, style = MaterialTheme.typography.titleMedium)
+            Text(centerValue, style = AmountLarge)
         }
     }
 }

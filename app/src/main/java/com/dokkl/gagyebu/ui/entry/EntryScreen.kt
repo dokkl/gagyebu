@@ -124,7 +124,7 @@ fun EntryScreen(
                     FilterChip(
                         selected = form.categoryId == category.id,
                         onClick = { viewModel.onCategorySelect(category.id) },
-                        label = { Text(category.name) },
+                        label = { Text(listOf(category.emoji, category.name).filter { it.isNotBlank() }.joinToString(" ")) },
                     )
                 }
                 AssistChip(
@@ -236,9 +236,11 @@ fun EntryScreen(
             title = if (form.type == TransactionType.EXPENSE) "지출 카테고리 추가" else "수입 카테고리 추가",
             name = draft.name,
             color = draft.color,
+            emoji = draft.emoji,
             error = draft.error,
             onNameChange = viewModel::onNewCategoryNameChange,
             onColorChange = viewModel::onNewCategoryColorChange,
+            onEmojiChange = viewModel::onNewCategoryEmojiChange,
             onSave = viewModel::saveNewCategory,
             onDismiss = viewModel::dismissNewCategory,
         )

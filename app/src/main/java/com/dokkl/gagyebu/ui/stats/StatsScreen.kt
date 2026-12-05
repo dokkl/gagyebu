@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.stats
 
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ui.components.CategoryBadge
 import com.dokkl.gagyebu.domain.CategorySum
 import com.dokkl.gagyebu.domain.MethodSum
 import com.dokkl.gagyebu.domain.PaymentMethod
@@ -118,8 +120,8 @@ private fun CategoryRow(sum: CategorySum, total: Long, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(12.dp).background(Color(sum.color), CircleShape))
-            Spacer(Modifier.width(8.dp))
+            CategoryBadge(sum.emoji, sum.color, size = 32.dp)
+            Spacer(Modifier.width(10.dp))
             Text(sum.name, modifier = Modifier.weight(1f))
             Text(
                 "${(ratio * 100).toInt()}%",
@@ -138,7 +140,11 @@ private fun CategoryRow(sum: CategorySum, total: Long, onClick: () -> Unit) {
         LinearProgressIndicator(
             progress = { ratio },
             color = Color(sum.color),
-            modifier = Modifier.fillMaxWidth(),
+            trackColor = Color(sum.color).copy(alpha = 0.15f),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = Modifier.fillMaxWidth().height(8.dp),
         )
     }
 }

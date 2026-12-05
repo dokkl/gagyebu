@@ -42,7 +42,7 @@ interface TransactionDao {
 
     @Query(
         """
-        SELECT c.id AS categoryId, c.name AS name, c.color AS color, SUM(t.amount) AS total
+        SELECT c.id AS categoryId, c.name AS name, c.color AS color, c.emoji AS emoji, SUM(t.amount) AS total
         FROM transactions t JOIN categories c ON t.categoryId = c.id
         WHERE t.status = 'CONFIRMED' AND t.type = :type AND t.date BETWEEN :start AND :end
         GROUP BY c.id

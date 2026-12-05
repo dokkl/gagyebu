@@ -96,6 +96,23 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        // Room 마이그레이션 테스트(Robolectric)가 내보낸 스키마(JSON)를 앱 assets 에서 읽는다.
+        // 디버그 빌드에만 넣어 릴리즈 APK 에는 들어가지 않는다.
+        getByName("debug").assets.srcDir("$projectDir/schemas")
+    }
+    testOptions {
+        unitTests {
+            // Robolectric 화면 캡처 테스트가 리소스·매니페스트를 읽는다
+            isIncludeAndroidResources = true
+            all {
+                // 화면 캡처는 ./gradlew ... -Pscreenshots 일 때만 파일로 저장한다
+                it.systemProperty("roborazzi.test.record", project.hasProperty("screenshots").toString())
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.maxHeapSize = "2g"
+            }
+        }
+    }
 }
 
 ksp {
@@ -126,4 +143,17 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     testImplementation(libs.junit)
+
+    // 화면 캡처 테스트 (Robolectric + Roborazzi). 기기 없이 JVM 에서 실제 화면을 PNG 로 그린다
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.hilt.android.testing)
+    testImplementation(libs.androidx.room.testing)
+    kspTest(libs.hilt.compiler)
 }

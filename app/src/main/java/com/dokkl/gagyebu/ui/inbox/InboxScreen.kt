@@ -1,8 +1,6 @@
 package com.dokkl.gagyebu.ui.inbox
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ui.components.CategoryBadge
 import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
@@ -109,8 +106,8 @@ private fun PendingCard(
             )
             Spacer(Modifier.padding(top = 4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(Color(item.category.color), CircleShape))
-                Spacer(Modifier.width(8.dp))
+                CategoryBadge(item.category.emoji, item.category.color, size = 36.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         if (tx.isCancellation) "승인취소 · ${tx.merchant ?: "가맹점 미상"}" else tx.merchant ?: "가맹점 미상",

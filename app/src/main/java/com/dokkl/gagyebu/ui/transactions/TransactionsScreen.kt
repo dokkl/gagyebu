@@ -1,5 +1,12 @@
 package com.dokkl.gagyebu.ui.transactions
 
+import com.dokkl.gagyebu.ui.theme.AppTheme
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -107,8 +113,14 @@ private fun MethodFilterRow(selected: PaymentMethod?, onSelect: (PaymentMethod?)
 
 @Composable
 private fun SummaryCard(summary: MonthlySummary, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    // 피치 → 민트 그라데이션 카드
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(Brush.linearGradient(listOf(AppTheme.summaryStart, AppTheme.summaryEnd))),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             SummaryItem("수입", summary.income, IncomeColor)
             SummaryItem("지출", summary.expense, ExpenseColor)
             SummaryItem("합계", summary.balance, MaterialTheme.colorScheme.onSurface)
@@ -119,7 +131,8 @@ private fun SummaryCard(summary: MonthlySummary, modifier: Modifier = Modifier) 
 @Composable
 private fun SummaryItem(label: String, amount: Long, color: Color) {
     Column {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Text(formatWon(amount), color = color, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(2.dp))
+        Text(formatWon(amount), color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
     }
 }

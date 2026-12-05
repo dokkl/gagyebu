@@ -45,7 +45,7 @@ class LedgerRepository @Inject constructor(
 
     fun observeCategorySums(type: TransactionType, month: YearMonth): Flow<List<CategorySum>> =
         transactionDao.observeCategoryTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->
-            rows.map { CategorySum(it.categoryId, it.name, it.color, it.total) }
+            rows.map { CategorySum(it.categoryId, it.name, it.color, it.emoji, it.total) }
         }
 
     fun observeMethodSums(type: TransactionType, month: YearMonth): Flow<List<MethodSum>> =

@@ -67,6 +67,22 @@
 - 원화 금액이 없는 해외 결제의 승인취소는 원거래를 자동으로 찾지 못합니다.
 - Android 13 이상에서 Play 스토어 밖에서 받은 APK는 '제한된 설정' 때문에 알림 접근을 바로 켜지 못할 수 있습니다. 앱 정보 화면의 메뉴에서 제한된 설정을 허용하면 됩니다.
 
+### 디자인 (피치 + 민트)
+| 내역 | 통계 | 카테고리 관리 | 다크 모드 |
+|---|---|---|---|
+| ![](docs/screenshots/light_1_transactions.png) | ![](docs/screenshots/light_2_stats.png) | ![](docs/screenshots/light_4_categories.png) | ![](docs/screenshots/dark_1_transactions.png) |
+
+- 고정 파스텔 팔레트를 씁니다(`ui/theme/Theme.kt`). 폰 배경화면 색을 따라가는 동적 색상은 끄고 라이트·다크를 따로 정의했습니다.
+- 제목·라벨은 둥근 글꼴 **주아체**(SIL OFL 1.1, `assets/licenses/Jua-OFL.txt`)이고, 본문과 금액은 읽기 쉬운 시스템 글꼴입니다.
+- 카테고리마다 **이모지**를 붙입니다. 편집 창에서 고를 수 있고, 새로 만들 때는 이름을 보고 추천합니다(예: "강아지 사료" → 🐶). 기존 카테고리에는 DB v6 마이그레이션이 이모지를 채웁니다.
+
+#### 화면 캡처 테스트
+기기 없이 JVM(Robolectric + Roborazzi)에서 실제 앱 화면을 PNG로 그립니다. 디자인을 바꾼 뒤 비교할 때 씁니다.
+```bash
+./gradlew testPlayDebugUnitTest --tests 'com.dokkl.gagyebu.screenshot.*' -Pscreenshots
+```
+결과는 `app/build/outputs/roborazzi/{light,dark}/` 에 저장됩니다. `-Pscreenshots` 를 빼면 화면을 그려 보기만 하고 파일은 만들지 않습니다.
+
 ## 기술 스택
 
 | 영역 | 사용 | Spring 개발자 관점 |

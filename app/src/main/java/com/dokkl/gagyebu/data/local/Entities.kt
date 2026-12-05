@@ -22,6 +22,9 @@ data class CategoryEntity(
     val color: Long,
     val sortOrder: Int = 0,
     val isDefault: Boolean = false,
+    /** 목록·통계에 표시할 이모지. 빈 문자열이면 색 점으로 표시한다. (v6) */
+    @ColumnInfo(defaultValue = "")
+    val emoji: String = "",
 )
 
 @Entity(
@@ -108,7 +111,7 @@ data class TransactionWithCategory(
 )
 
 /** DAO 집계 결과 */
-data class CategoryTotalRow(val categoryId: Long, val name: String, val color: Long, val total: Long)
+data class CategoryTotalRow(val categoryId: Long, val name: String, val color: Long, val emoji: String, val total: Long)
 
 data class MonthTotalRow(val yearMonth: String, val total: Long)
 

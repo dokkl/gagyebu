@@ -29,9 +29,9 @@ class CategoryRepository @Inject constructor(
         }
 
     /** 목록 맨 뒤에 추가한다 */
-    suspend fun add(name: String, type: TransactionType, color: Long): Long {
+    suspend fun add(name: String, type: TransactionType, color: Long, emoji: String): Long {
         val nextOrder = (categoryDao.maxSortOrder(type) ?: -1) + 1
-        return categoryDao.insert(CategoryEntity(name = name.trim(), type = type, color = color, sortOrder = nextOrder))
+        return categoryDao.insert(CategoryEntity(name = name.trim(), type = type, color = color, sortOrder = nextOrder, emoji = emoji))
     }
 
     suspend fun update(category: CategoryEntity) = categoryDao.update(category.copy(name = category.name.trim()))

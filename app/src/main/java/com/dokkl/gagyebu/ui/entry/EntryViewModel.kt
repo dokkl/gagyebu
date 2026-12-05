@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.entry
 
+import com.dokkl.gagyebu.domain.CategoryEmoji
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,7 +45,13 @@ data class EntryForm(
 )
 
 /** 입력 화면에서 바로 추가하는 카테고리 */
-data class NewCategoryDraft(val name: String = "", val color: Long, val error: String? = null)
+data class NewCategoryDraft(
+    val name: String = "",
+    val color: Long,
+    val emoji: String = CategoryEmoji.DEFAULT,
+    val emojiPicked: Boolean = false,
+    val error: String? = null,
+)
 
 data class EntryUiState(
     val form: EntryForm = EntryForm(),
@@ -137,7 +144,10 @@ class EntryViewModel @Inject constructor(
         newCategory.value = NewCategoryDraft(color = CategoryRules.suggestColor(uiState.value.categories.map { it.color }))
     }
 
-    fun onNewCategoryNameChange(name: String) = newCategory.update { it?.copy(name = name, error = null) }
+    fun onNewCategoryNameChange(name: String) = newCategory.update {
+        it?.copy(name = name, error = null, emoji = if (it.emojiPicked) it.emoji else CategoryEmoji.suggest(name))
+    }
+    fun onNewCategoryEmojiChange(emoji: String) = newCategory.update { it?.copy(emoji = emoji, emojiPicked = true) }
     fun onNewCategoryColorChange(color: Long) = newCategory.update { it?.copy(color = color) }
     fun dismissNewCategory() { newCategory.value = null }
 
@@ -149,7 +159,7 @@ class EntryViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            val id = categoryRepository.add(draft.name, form.value.type, draft.color)
+            val id = categoryRepository.add(draft.name, form.value.type, draft.color, draft.emoji)
             form.update { it.copy(categoryId = id, error = null) }
             newCategory.value = null
         }

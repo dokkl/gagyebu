@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.categories
 
+import com.dokkl.gagyebu.domain.CategoryEmoji
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dokkl.gagyebu.data.local.CategoryEntity
@@ -24,6 +25,9 @@ data class EditorState(
     val id: Long?,
     val name: String,
     val color: Long,
+    val emoji: String = CategoryEmoji.DEFAULT,
+    /** 사용자가 이모지를 직접 골랐는지. 안 골랐으면 이름을 입력할 때마다 이모지를 추천해 바꾼다 */
+    val emojiPicked: Boolean = false,
     val error: String? = null,
 )
 
@@ -75,10 +79,16 @@ class CategoryManageViewModel @Inject constructor(
     }
 
     fun startEdit(category: CategoryEntity) {
-        editor.value = EditorState(id = category.id, name = category.name, color = category.color)
+        editor.value = EditorState(
+            id = category.id, name = category.name, color = category.color,
+            emoji = category.emoji.ifBlank { CategoryEmoji.suggest(category.name) }, emojiPicked = category.emoji.isNotBlank(),
+        )
     }
 
-    fun onEditorNameChange(name: String) = editor.update { it?.copy(name = name, error = null) }
+    fun onEditorNameChange(name: String) = editor.update {
+        it?.copy(name = name, error = null, emoji = if (it.emojiPicked) it.emoji else CategoryEmoji.suggest(name))
+    }
+    fun onEditorEmojiChange(emoji: String) = editor.update { it?.copy(emoji = emoji, emojiPicked = true) }
     fun onEditorColorChange(color: Long) = editor.update { it?.copy(color = color) }
     fun dismissEditor() { editor.value = null }
 
@@ -91,10 +101,10 @@ class CategoryManageViewModel @Inject constructor(
         }
         viewModelScope.launch {
             if (e.id == null) {
-                repository.add(e.name, type.value, e.color)
+                repository.add(e.name, type.value, e.color, e.emoji)
             } else {
                 items.firstOrNull { it.category.id == e.id }?.category?.let {
-                    repository.update(it.copy(name = e.name, color = e.color))
+                    repository.update(it.copy(name = e.name, color = e.color, emoji = e.emoji))
                 }
             }
             editor.value = null

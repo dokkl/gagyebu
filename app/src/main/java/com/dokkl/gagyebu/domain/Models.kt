@@ -10,6 +10,7 @@ data class CategorySum(
     val categoryId: Long,
     val name: String,
     val color: Long,
+    val emoji: String,
     val total: Long,
 )
 

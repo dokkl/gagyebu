@@ -2,6 +2,8 @@ package com.dokkl.gagyebu.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dokkl.gagyebu.domain.CategoryEmoji
 import com.dokkl.gagyebu.domain.CategoryRules
 
 /**
- * 카테고리 이름·색 입력 창. 카테고리 관리 화면과 입력 화면(바로 추가)이 같이 쓴다.
+ * 카테고리 이름·이모지·색 입력 창. 카테고리 관리 화면과 입력 화면(바로 추가)이 같이 쓴다.
  * @param onDelete null 이면 삭제 버튼을 숨긴다 (새로 추가할 때)
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -38,9 +42,11 @@ fun CategoryEditorDialog(
     title: String,
     name: String,
     color: Long,
+    emoji: String,
     error: String?,
     onNameChange: (String) -> Unit,
     onColorChange: (Long) -> Unit,
+    onEmojiChange: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
@@ -49,7 +55,14 @@ fun CategoryEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CategoryBadge(emoji, color, size = 48.dp)
+                    Text(name.trim().ifEmpty { "새 카테고리" }, style = MaterialTheme.typography.titleMedium)
+                }
                 OutlinedTextField(
                     value = name,
                     onValueChange = onNameChange,
@@ -59,6 +72,30 @@ fun CategoryEditorDialog(
                     supportingText = { Text(error ?: "${name.trim().length}/${CategoryRules.MAX_NAME_LENGTH}") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Text("이모지", style = MaterialTheme.typography.labelLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    CategoryEmoji.CHOICES.forEach { option ->
+                        val selected = option == emoji
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(
+                                    if (selected) Color(color).copy(alpha = 0.3f) else Color.Transparent,
+                                    CircleShape,
+                                )
+                                .then(
+                                    if (selected) Modifier.border(2.dp, Color(color), CircleShape) else Modifier,
+                                )
+                                .selectable(selected = selected, role = Role.RadioButton, onClick = { onEmojiChange(option) }),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(option, fontSize = 20.sp)
+                        }
+                    }
+                }
                 Text("색상", style = MaterialTheme.typography.labelLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
