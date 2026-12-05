@@ -26,7 +26,7 @@ fun CategoryBadge(emoji: String, color: Long, modifier: Modifier = Modifier, siz
         return
     }
     Box(
-        modifier = modifier.size(size).background(Color(color).copy(alpha = 0.22f), CircleShape),
+        modifier = modifier.size(size).background(Color(color).copy(alpha = 0.4f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         // 이모지는 dp 크기에 맞추고 글자 크기 설정(접근성 확대)과 무관하게 동그라미 안에 들어가게 한다

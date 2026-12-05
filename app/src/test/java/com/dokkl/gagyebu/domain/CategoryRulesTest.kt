@@ -1,5 +1,7 @@
 package com.dokkl.gagyebu.domain
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -39,5 +41,15 @@ class CategoryRulesTest {
         val used = CategoryRules.PALETTE.take(3)
         assertEquals(CategoryRules.PALETTE[3], CategoryRules.suggestColor(used))
         assertEquals(CategoryRules.PALETTE[0], CategoryRules.suggestColor(CategoryRules.PALETTE))
+    }
+
+    @Test
+    fun `예전 색은 모두 파스텔 선택지로 옮겨진다`() {
+        assertEquals(16, CategoryRules.PALETTE.toSet().size)
+        CategoryRules.LEGACY_TO_PASTEL.forEach { (legacy, pastel) ->
+            assertTrue("$legacy", pastel in CategoryRules.PALETTE)
+            assertFalse("$legacy", legacy in CategoryRules.PALETTE)
+        }
+        com.dokkl.gagyebu.data.local.DefaultCategories.all.forEach { assertTrue(it.name, it.color in CategoryRules.PALETTE) }
     }
 }

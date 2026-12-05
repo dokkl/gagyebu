@@ -151,11 +151,11 @@ private fun CategoryRow(sum: CategorySum, total: Long, onClick: () -> Unit) {
 
 /** 결제수단 색. 카테고리 색과 겹치지 않도록 차분한 톤으로 고정한다. */
 private fun PaymentMethod?.color(): Color = when (this) {
-    PaymentMethod.CREDIT_CARD -> Color(0xFF5C6BC0)
-    PaymentMethod.CHECK_CARD -> Color(0xFF26A69A)
-    PaymentMethod.BANK -> Color(0xFFFFA726)
-    PaymentMethod.CASH -> Color(0xFF8D6E63)
-    null -> Color(0xFFBDBDBD)
+    PaymentMethod.CREDIT_CARD -> Color(0xFFA5B4EC)
+    PaymentMethod.CHECK_CARD -> Color(0xFF8ED7C3)
+    PaymentMethod.BANK -> Color(0xFFFFC98B)
+    PaymentMethod.CASH -> Color(0xFFC8AFA4)
+    null -> Color(0xFFD9D2CE)
 }
 
 private val MethodSum.label: String get() = method?.label ?: "미지정"

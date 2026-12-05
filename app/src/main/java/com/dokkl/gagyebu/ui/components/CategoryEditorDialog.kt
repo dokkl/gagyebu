@@ -114,7 +114,8 @@ fun CategoryEditorDialog(
                                 .selectable(selected = selected, role = Role.RadioButton, onClick = { onColorChange(option) }),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (selected) Icon(Icons.Filled.Check, contentDescription = "선택됨", tint = Color.White)
+                            if (selected) // 파스텔 위라 흰색보다 진한 색이 잘 보인다
+                            Icon(Icons.Filled.Check, contentDescription = "선택됨", tint = Color(0xFF2E211D))
                         }
                     }
                 }

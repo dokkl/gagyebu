@@ -7,11 +7,12 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.dokkl.gagyebu.domain.CategoryEmoji
+import com.dokkl.gagyebu.domain.CategoryRules
 import com.dokkl.gagyebu.domain.TransactionType
 
 @Database(
     entities = [CategoryEntity::class, TransactionEntity::class, MerchantCategoryRule::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         // v2: 자동 인식 컬럼(occurredAt, institution, isCancellation, cancelsTransactionId) + 가맹점 규칙 테이블
@@ -23,6 +24,7 @@ import com.dokkl.gagyebu.domain.TransactionType
         // v5: 스키마 변경 없음. 기본 카테고리 '육아' 추가는 데이터 변경이라
         //     수동 마이그레이션(MIGRATION_4_5, DatabaseModule 에서 등록)으로 한다.
         // v6: 카테고리 이모지(emoji). 기존 카테고리에 이모지를 채워야 해서 수동(MIGRATION_5_6)
+        // v7: 스키마 변경 없음. 카테고리 색을 파스텔로 바꾸는 데이터 변경(MIGRATION_6_7)
     ],
 )
 @TypeConverters(Converters::class)
@@ -66,9 +68,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 예전 진한 색을 쓰는 카테고리를 같은 계열 파스텔 색으로 바꾼다.
+         * 사용자가 예전 선택지에서 고른 색도 함께 바뀌고, 표에 없는 색은 그대로 둔다.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                CategoryRules.LEGACY_TO_PASTEL.forEach { (legacy, pastel) ->
+                    db.execSQL("UPDATE categories SET color = ? WHERE color = ?", arrayOf<Any>(pastel, legacy))
+                }
+            }
+        }
+
         const val INSERT_PARENTING_CATEGORY_SQL = """
             INSERT INTO categories (name, type, color, sortOrder, isDefault)
-            SELECT '육아', 'EXPENSE', 4290406600,
+            SELECT '육아', 'EXPENSE', 4290406600, -- 0xFFBA68C8 (예전 색, v7 에서 파스텔로 바뀐다)
                    COALESCE((SELECT sortOrder FROM categories WHERE name = '교육' AND type = 'EXPENSE'), 99), 1
             WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = '육아' AND type = 'EXPENSE')
         """
@@ -91,22 +105,22 @@ object DefaultCategories {
     data class Seed(val name: String, val type: TransactionType, val color: Long, val emoji: String)
 
     val all = listOf(
-        Seed("식비", TransactionType.EXPENSE, 0xFFE57373, "🍚"),
-        Seed("카페·간식", TransactionType.EXPENSE, 0xFFA1887F, "☕"),
-        Seed("교통", TransactionType.EXPENSE, 0xFF64B5F6, "🚌"),
-        Seed("주거·통신", TransactionType.EXPENSE, 0xFF9575CD, "🏠"),
-        Seed("생활·마트", TransactionType.EXPENSE, 0xFF4DB6AC, "🛒"),
-        Seed("쇼핑", TransactionType.EXPENSE, 0xFFF06292, "🛍️"),
-        Seed("의료·건강", TransactionType.EXPENSE, 0xFF81C784, "💊"),
-        Seed("문화·여가", TransactionType.EXPENSE, 0xFFFFB74D, "🎬"),
-        Seed("교육", TransactionType.EXPENSE, 0xFF7986CB, "📚"),
-        Seed("육아", TransactionType.EXPENSE, 0xFFBA68C8, "👶"),
-        Seed("경조사·선물", TransactionType.EXPENSE, 0xFFFF8A65, "🎁"),
-        Seed("기타 지출", TransactionType.EXPENSE, 0xFF90A4AE, "💸"),
-        Seed("급여", TransactionType.INCOME, 0xFF43A047, "💰"),
-        Seed("부수입", TransactionType.INCOME, 0xFF26A69A, "💵"),
-        Seed("용돈", TransactionType.INCOME, 0xFF5C6BC0, "🐷"),
-        Seed("기타 수입", TransactionType.INCOME, 0xFF78909C, "✨"),
+        Seed("식비", TransactionType.EXPENSE, 0xFFF4A09C, "🍚"),
+        Seed("카페·간식", TransactionType.EXPENSE, 0xFFC8AFA4, "☕"),
+        Seed("교통", TransactionType.EXPENSE, 0xFF9CCBF5, "🚌"),
+        Seed("주거·통신", TransactionType.EXPENSE, 0xFFB9A7E6, "🏠"),
+        Seed("생활·마트", TransactionType.EXPENSE, 0xFF8ED7C3, "🛒"),
+        Seed("쇼핑", TransactionType.EXPENSE, 0xFFF7A8C4, "🛍️"),
+        Seed("의료·건강", TransactionType.EXPENSE, 0xFFA8DBA8, "💊"),
+        Seed("문화·여가", TransactionType.EXPENSE, 0xFFFFC98B, "🎬"),
+        Seed("교육", TransactionType.EXPENSE, 0xFFA5B4EC, "📚"),
+        Seed("육아", TransactionType.EXPENSE, 0xFFD4A5E0, "👶"),
+        Seed("경조사·선물", TransactionType.EXPENSE, 0xFFFFAE94, "🎁"),
+        Seed("기타 지출", TransactionType.EXPENSE, 0xFFB4C3CB, "💸"),
+        Seed("급여", TransactionType.INCOME, 0xFFA8DBA8, "💰"),
+        Seed("부수입", TransactionType.INCOME, 0xFF8ED7C3, "💵"),
+        Seed("용돈", TransactionType.INCOME, 0xFFA5B4EC, "🐷"),
+        Seed("기타 수입", TransactionType.INCOME, 0xFFA3B1BA, "✨"),
     )
 
     fun emojiFor(name: String, type: String): String? =
