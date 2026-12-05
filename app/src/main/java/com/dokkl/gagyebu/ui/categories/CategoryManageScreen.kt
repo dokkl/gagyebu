@@ -1,13 +1,9 @@
 package com.dokkl.gagyebu.ui.categories
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -36,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,8 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.data.repository.CategoryWithCount
-import com.dokkl.gagyebu.domain.CategoryRules
 import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.ui.components.CategoryEditorDialog
 import com.dokkl.gagyebu.ui.components.TypeToggle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,14 +109,17 @@ fun CategoryManageScreen(
     }
 
     state.editor?.let { editor ->
-        EditorDialog(
-            editor = editor,
-            type = state.type,
+        val typeLabel = if (state.type == TransactionType.EXPENSE) "지출" else "수입"
+        CategoryEditorDialog(
+            title = if (editor.id == null) "$typeLabel 카테고리 추가" else "카테고리 편집",
+            name = editor.name,
+            color = editor.color,
+            error = editor.error,
             onNameChange = viewModel::onEditorNameChange,
             onColorChange = viewModel::onEditorColorChange,
             onSave = viewModel::saveEditor,
-            onDelete = viewModel::requestDelete,
             onDismiss = viewModel::dismissEditor,
+            onDelete = if (editor.id != null) viewModel::requestDelete else null,
         )
     }
     state.deletion?.let { deletion ->
@@ -168,72 +165,6 @@ private fun CategoryManageRow(
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "${item.category.name} 아래로")
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EditorDialog(
-    editor: EditorState,
-    type: TransactionType,
-    onNameChange: (String) -> Unit,
-    onColorChange: (Long) -> Unit,
-    onSave: () -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val typeLabel = if (type == TransactionType.EXPENSE) "지출" else "수입"
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (editor.id == null) "$typeLabel 카테고리 추가" else "카테고리 편집") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = editor.name,
-                    onValueChange = onNameChange,
-                    label = { Text("이름") },
-                    singleLine = true,
-                    isError = editor.error != null,
-                    supportingText = {
-                        Text(editor.error ?: "${editor.name.trim().length}/${CategoryRules.MAX_NAME_LENGTH}")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text("색상", style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CategoryRules.PALETTE.forEach { color ->
-                        val selected = color == editor.color
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color(color), CircleShape)
-                                .then(
-                                    if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    else Modifier,
-                                )
-                                .selectable(selected = selected, role = Role.RadioButton, onClick = { onColorChange(color) }),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) Icon(Icons.Filled.Check, contentDescription = "선택됨", tint = Color.White)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onSave) { Text("저장") } },
-        dismissButton = {
-            Row {
-                if (editor.id != null) {
-                    TextButton(onClick = onDelete) {
-                        Text("삭제", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                TextButton(onClick = onDismiss) { Text("취소") }
-            }
-        },
-    )
 }
 
 @Composable

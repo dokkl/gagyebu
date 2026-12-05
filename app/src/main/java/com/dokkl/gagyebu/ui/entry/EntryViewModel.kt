@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dokkl.gagyebu.data.local.CategoryEntity
 import com.dokkl.gagyebu.data.local.TransactionEntity
+import com.dokkl.gagyebu.data.repository.CategoryRepository
 import com.dokkl.gagyebu.data.repository.LedgerRepository
+import com.dokkl.gagyebu.domain.CategoryRules
 import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
@@ -41,6 +43,9 @@ data class EntryForm(
     val done: Boolean = false,
 )
 
+/** 입력 화면에서 바로 추가하는 카테고리 */
+data class NewCategoryDraft(val name: String = "", val color: Long, val error: String? = null)
+
 data class EntryUiState(
     val form: EntryForm = EntryForm(),
     val categories: List<CategoryEntity> = emptyList(),
@@ -49,6 +54,7 @@ data class EntryUiState(
     val foreignLabel: String? = null,
     /** 이미 매월 나눠 기록된 할부의 한 회차면 개월 수를 바꿀 수 없다 (예: "할부 2/3") */
     val lockedInstallmentLabel: String? = null,
+    val newCategory: NewCategoryDraft? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,25 +62,28 @@ data class EntryUiState(
 class EntryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: LedgerRepository,
+    private val categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
     private val editId: Long = savedStateHandle.get<Long>("id") ?: -1L
     private var original: TransactionEntity? = null
     private val form = MutableStateFlow(EntryForm())
     private val loaded = MutableStateFlow<TransactionEntity?>(null)
+    private val newCategory = MutableStateFlow<NewCategoryDraft?>(null)
 
     private val categories = form
         .map { it.type }
         .distinctUntilChanged()
         .flatMapLatest { repository.observeCategories(it) }
 
-    val uiState: StateFlow<EntryUiState> = combine(form, categories, loaded) { f, cats, tx ->
+    val uiState: StateFlow<EntryUiState> = combine(form, categories, loaded, newCategory) { f, cats, tx, draft ->
         EntryUiState(
             form = f,
             categories = cats,
             isEdit = editId > 0,
             foreignLabel = tx?.foreignLabel(),
             lockedInstallmentLabel = tx?.takeIf { it.installmentIndex != null }?.installmentLabel(),
+            newCategory = draft,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntryUiState(isEdit = editId > 0))
 
@@ -120,6 +129,30 @@ class EntryViewModel @Inject constructor(
             paymentMethod = method,
             installmentMonths = if (method == null || method == PaymentMethod.CREDIT_CARD) it.installmentMonths else null,
         )
+    }
+
+    // ---------- 카테고리 바로 추가 ----------
+
+    fun startNewCategory() {
+        newCategory.value = NewCategoryDraft(color = CategoryRules.suggestColor(uiState.value.categories.map { it.color }))
+    }
+
+    fun onNewCategoryNameChange(name: String) = newCategory.update { it?.copy(name = name, error = null) }
+    fun onNewCategoryColorChange(color: Long) = newCategory.update { it?.copy(color = color) }
+    fun dismissNewCategory() { newCategory.value = null }
+
+    /** 지금 고른 유형(지출/수입)에 추가하고, 추가한 카테고리를 바로 선택한다 */
+    fun saveNewCategory() {
+        val draft = newCategory.value ?: return
+        CategoryRules.validateName(draft.name, uiState.value.categories.map { it.name })?.let { error ->
+            newCategory.update { it?.copy(error = error) }
+            return
+        }
+        viewModelScope.launch {
+            val id = categoryRepository.add(draft.name, form.value.type, draft.color)
+            form.update { it.copy(categoryId = id, error = null) }
+            newCategory.value = null
+        }
     }
 
     fun save() {

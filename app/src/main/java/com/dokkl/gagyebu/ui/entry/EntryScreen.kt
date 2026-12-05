@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -44,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.ui.components.CategoryEditorDialog
 import com.dokkl.gagyebu.ui.components.TypeToggle
 import com.dokkl.gagyebu.util.formatDayHeader
 import com.dokkl.gagyebu.util.formatWon
@@ -123,6 +127,11 @@ fun EntryScreen(
                         label = { Text(category.name) },
                     )
                 }
+                AssistChip(
+                    onClick = viewModel::startNewCategory,
+                    label = { Text("추가") },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
             }
 
             Text("결제수단", style = MaterialTheme.typography.labelLarge)
@@ -220,6 +229,19 @@ fun EntryScreen(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+
+    state.newCategory?.let { draft ->
+        CategoryEditorDialog(
+            title = if (form.type == TransactionType.EXPENSE) "지출 카테고리 추가" else "수입 카테고리 추가",
+            name = draft.name,
+            color = draft.color,
+            error = draft.error,
+            onNameChange = viewModel::onNewCategoryNameChange,
+            onColorChange = viewModel::onNewCategoryColorChange,
+            onSave = viewModel::saveNewCategory,
+            onDismiss = viewModel::dismissNewCategory,
+        )
     }
 
     if (showDeleteConfirm) {
