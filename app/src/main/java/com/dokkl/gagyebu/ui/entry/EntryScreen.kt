@@ -1,5 +1,11 @@
 package com.dokkl.gagyebu.ui.entry
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.dokkl.gagyebu.ui.components.pressBounce
+import com.dokkl.gagyebu.ui.components.toast
+import com.dokkl.gagyebu.ui.components.confirmHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -65,7 +71,13 @@ fun EntryScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(form.done) { if (form.done) onDone() }
+    val view = LocalView.current
+    LaunchedEffect(form.doneMessage) {
+        val message = form.doneMessage ?: return@LaunchedEffect
+        view.confirmHaptic()
+        view.toast(message)
+        onDone()
+    }
 
     Scaffold(
         topBar = {
@@ -99,7 +111,7 @@ fun EntryScreen(
 
             state.foreignLabel?.let { foreign ->
                 Text(
-                    "해외 결제 $foreign · 카드사에서 청구된 원화 금액을 입력하세요.",
+                    "해외 결제 $foreign · 카드사에서 청구된 원화 금액을 입력해 주세요.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -204,8 +216,13 @@ fun EntryScreen(
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
 
-            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
-                Text("저장")
+            val saveSource = remember { MutableInteractionSource() }
+            Button(
+                onClick = viewModel::save,
+                interactionSource = saveSource,
+                modifier = Modifier.fillMaxWidth().height(52.dp).pressBounce(saveSource),
+            ) {
+                Text("저장", style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -252,7 +269,7 @@ fun EntryScreen(
             title = { Text("내역 삭제") },
             text = {
                 Text(
-                    if (state.lockedInstallmentLabel != null) "매월 나눠 기록된 할부 내역 전체가 삭제됩니다."
+                    if (state.lockedInstallmentLabel != null) "매월 나눠 기록된 할부 내역 전체가 삭제돼요."
                     else "이 내역을 삭제할까요?",
                 )
             },

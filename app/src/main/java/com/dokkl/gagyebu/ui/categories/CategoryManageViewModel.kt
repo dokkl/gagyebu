@@ -124,7 +124,7 @@ class CategoryManageViewModel @Inject constructor(
         val id = editor.value?.id ?: return
         val target = items.firstOrNull { it.category.id == id }?.category ?: return
         if (items.size <= 1) {
-            editor.update { it?.copy(error = "카테고리는 최소 1개 있어야 합니다") }
+            editor.update { it?.copy(error = "카테고리는 최소 1개 있어야 해요") }
             return
         }
         viewModelScope.launch {

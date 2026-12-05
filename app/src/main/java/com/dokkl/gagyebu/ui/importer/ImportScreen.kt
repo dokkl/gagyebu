@@ -1,5 +1,8 @@
 package com.dokkl.gagyebu.ui.importer
 
+import androidx.compose.ui.Alignment
+import com.dokkl.gagyebu.ui.components.MascotMood
+import com.dokkl.gagyebu.ui.components.Mascot
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -113,7 +116,7 @@ fun ImportScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("문자에서 가져오기", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "기간 안에 받은 문자 중 결제 문자만 골라 확인 대기함에 넣습니다. 결제가 아닌 문자는 저장하지 않습니다.",
+                            "기간 안에 받은 문자 중 결제 문자만 골라 확인 대기함에 넣어요. 결제가 아닌 문자는 저장하지 않아요.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,8 +134,8 @@ fun ImportScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("붙여넣기로 가져오기", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "문자 앱에서 결제 문자를 여러 개 골라 복사해 붙여넣거나, 문자 앱의 '공유 → 가계부'로 보내세요. " +
-                            "메시지가 빈 줄이나 [Web발신], [카드사명]으로 구분되면 한 번에 여러 건을 인식합니다.",
+                        "문자 앱에서 결제 문자를 여러 개 골라 복사해 붙여넣거나, 문자 앱의 '공유 → 가계부'로 보내 주세요. " +
+                            "메시지가 빈 줄이나 [Web발신], [카드사명]으로 구분되면 한 번에 여러 건을 인식해요.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedTextField(
@@ -159,11 +162,11 @@ fun ImportScreen(
             title = { Text("문자 읽기 권한 안내") },
             text = {
                 Text(
-                    "지난 결제 내역을 가져오기 위해 선택한 기간의 문자를 읽습니다.\n\n" +
-                        "• 카드사·은행의 결제 문자만 분석합니다\n" +
-                        "• 결제가 아닌 문자는 저장하지 않습니다\n" +
-                        "• 가져온 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다\n" +
-                        "• 가져오기 버튼을 누를 때만 읽습니다",
+                    "지난 결제 내역을 가져오기 위해 선택한 기간의 문자를 읽어요.\n\n" +
+                        "• 카드사·은행의 결제 문자만 분석해요\n" +
+                        "• 결제가 아닌 문자는 저장하지 않아요\n" +
+                        "• 가져온 내역은 이 기기에만 저장되고 외부로 보내지 않아요\n" +
+                        "• 가져오기 버튼을 누를 때만 읽어요",
                 )
             },
             confirmButton = {
@@ -190,12 +193,12 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "${preview.scannedLabel} 중 결제 ${preview.payments.size}건을 찾았습니다",
+                "${preview.scannedLabel} 중 결제 ${preview.payments.size}건을 찾았어요",
                 style = MaterialTheme.typography.titleSmall,
             )
             if (preview.payments.isEmpty()) {
                 Text(
-                    "결제 문자를 찾지 못했습니다. 기간을 넓히거나, 설정 탭의 인식 테스트로 문구가 인식되는지 확인해 보세요.",
+                    "결제 문자를 찾지 못했어요. 기간을 넓히거나, 설정 탭의 인식 테스트로 문구가 인식되는지 확인해 보세요.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 return@Column
@@ -206,7 +209,7 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
             }
             HorizontalDivider()
             Text(
-                "이미 들어와 있는 내역과 겹치는 건은 자동으로 건너뜁니다.",
+                "이미 들어와 있는 내역과 겹치는 건은 자동으로 건너뛰어요.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -243,12 +246,15 @@ private fun PaymentLine(p: ParsedPayment) {
 private fun ResultCard(result: ImportResult, onOpenInbox: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("가져오기 완료", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Mascot(if (result.saved > 0) MascotMood.CHEER else MascotMood.HAPPY, size = 56.dp)
+                Text("가져오기 완료", style = MaterialTheme.typography.titleMedium)
+            }
             Text(
                 buildString {
-                    append("확인 대기함에 ${result.saved}건을 넣었습니다.")
-                    if (result.duplicates > 0) append("\n이미 있는 내역 ${result.duplicates}건은 건너뛰었습니다.")
-                    if (result.cancellationsApplied > 0) append("\n승인취소 ${result.cancellationsApplied}건은 원거래와 함께 정리했습니다.")
+                    append("확인 대기함에 ${result.saved}건을 넣었어요.")
+                    if (result.duplicates > 0) append("\n이미 있는 내역 ${result.duplicates}건은 건너뛰었어요.")
+                    if (result.cancellationsApplied > 0) append("\n승인취소 ${result.cancellationsApplied}건은 원거래와 함께 정리했어요.")
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )

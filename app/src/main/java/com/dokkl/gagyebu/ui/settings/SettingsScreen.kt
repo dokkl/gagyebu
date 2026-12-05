@@ -66,7 +66,7 @@ fun SettingsScreen(
                     Switch(checked = captureEnabled, onCheckedChange = viewModel::setCaptureEnabled)
                 }
                 Text(
-                    "알림 접근이 허용되어 있습니다. 권한을 해제하려면 시스템 설정에서 끄세요.",
+                    "알림 접근이 허용되어 있어요. 권한을 해제하려면 시스템 설정에서 꺼 주세요.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedButton(onClick = { context.startActivity(NotificationAccess.settingsIntent()) }) {
@@ -74,7 +74,7 @@ fun SettingsScreen(
                 }
             } else {
                 Text(
-                    "카드·은행 결제 알림을 읽어 내역을 자동으로 기록합니다. 알림 접근 권한이 필요합니다.",
+                    "카드·은행 결제 알림을 읽어 내역을 자동으로 기록해요. 알림 접근 권한이 필요해요.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Button(onClick = { showDisclosure = true }) { Text("알림 접근 허용하기") }
@@ -83,32 +83,32 @@ fun SettingsScreen(
 
         SectionCard("지난 문자 가져오기") {
             Text(
-                "자동 인식을 켜기 전에 받은 결제 문자를 가져옵니다. 문자를 붙여넣거나 문자 앱에서 공유할 수도 있습니다.",
+                "자동 인식을 켜기 전에 받은 결제 문자를 가져와요. 문자를 붙여넣거나 문자 앱에서 공유할 수도 있어요.",
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedButton(onClick = onImport) { Text("가져오기") }
         }
 
         SectionCard("카테고리") {
-            Text("카테고리를 추가·편집하거나 순서를 바꿉니다.", style = MaterialTheme.typography.bodySmall)
+            Text("카테고리를 추가·편집하거나 순서를 바꿔요.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onManageCategories) { Text("카테고리 관리") }
         }
 
         SectionCard("할부 기록 방식") {
             InstallmentOption(
                 title = "결제한 달에 전액 기록",
-                description = "카드 승인 금액 그대로 기록합니다.",
+                description = "카드 승인 금액 그대로 기록해요.",
                 selected = !splitInstallments,
                 onSelect = { viewModel.setSplitInstallments(false) },
             )
             InstallmentOption(
                 title = "매월 나눠 기록",
-                description = "예: 30만원 3개월 → 매월 10만원씩 3건. 실제 지출 흐름에 가깝습니다.",
+                description = "예: 30만원 3개월 → 매월 10만원씩 3건. 실제 지출 흐름에 가까워요.",
                 selected = splitInstallments,
                 onSelect = { viewModel.setSplitInstallments(true) },
             )
             Text(
-                "바꾼 설정은 이후 확정하는 할부부터 적용됩니다.",
+                "바꾼 설정은 이후 확정하는 할부부터 적용돼요.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -117,7 +117,7 @@ fun SettingsScreen(
         SectionCard("지원 금융기관") {
             Text(Institutions.names.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             Text(
-                "문자, 카카오톡 알림톡, 각 금융 앱의 푸시 알림을 읽습니다.",
+                "문자, 카카오톡 알림톡, 각 금융 앱의 푸시 알림을 읽어요.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -125,7 +125,7 @@ fun SettingsScreen(
 
         SectionCard("인식 테스트") {
             Text(
-                "받은 결제 알림 문구를 붙여넣어 어떻게 인식되는지 확인합니다. 저장되지 않습니다.",
+                "받은 결제 알림 문구를 붙여넣어 어떻게 인식되는지 확인해요. 저장되지는 않아요.",
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedTextField(
@@ -143,8 +143,8 @@ fun SettingsScreen(
 
         SectionCard("개인정보") {
             Text(
-                "모든 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다. " +
-                    "결제와 관련 없는 알림은 저장하지 않고 즉시 버립니다.",
+                "모든 내역은 이 기기에만 저장되고 외부로 보내지 않아요. " +
+                    "결제와 관련 없는 알림은 저장하지 않고 바로 버려요.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -157,12 +157,12 @@ fun SettingsScreen(
             title = { Text("알림 읽기 권한 안내") },
             text = {
                 Text(
-                    "가계부는 결제 내역을 자동으로 기록하기 위해 다음 앱의 알림 내용을 읽습니다.\n\n" +
+                    "가계부는 결제 내역을 자동으로 기록하기 위해 다음 앱의 알림 내용을 읽어요.\n\n" +
                         "• 문자 앱, 카카오톡, 카드사·은행 앱\n" +
-                        "• 그 외 앱의 알림은 읽지 않습니다\n" +
-                        "• 결제 알림이 아니면 저장하지 않고 즉시 버립니다\n" +
-                        "• 인식된 내역은 이 기기에만 저장되며 외부로 전송되지 않습니다\n\n" +
-                        "다음 화면에서 '가계부'의 알림 접근을 허용해 주세요. 언제든 끌 수 있습니다.",
+                        "• 그 외 앱의 알림은 읽지 않아요\n" +
+                        "• 결제 알림이 아니면 저장하지 않고 바로 버려요\n" +
+                        "• 인식된 내역은 이 기기에만 저장되고 외부로 보내지 않아요\n\n" +
+                        "다음 화면에서 '가계부'의 알림 접근을 허용해 주세요. 언제든 끌 수 있어요.",
                 )
             },
             confirmButton = {

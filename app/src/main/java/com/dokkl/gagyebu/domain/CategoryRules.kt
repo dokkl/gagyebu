@@ -19,9 +19,9 @@ object CategoryRules {
     fun validateName(name: String, otherNames: Collection<String>): String? {
         val trimmed = name.trim()
         return when {
-            trimmed.isEmpty() -> "이름을 입력하세요"
-            trimmed.length > MAX_NAME_LENGTH -> "이름은 ${MAX_NAME_LENGTH}자 이하로 입력하세요"
-            otherNames.any { it.trim() == trimmed } -> "같은 이름의 카테고리가 이미 있습니다"
+            trimmed.isEmpty() -> "이름을 입력해 주세요"
+            trimmed.length > MAX_NAME_LENGTH -> "이름은 ${MAX_NAME_LENGTH}자 이하로 입력해 주세요"
+            otherNames.any { it.trim() == trimmed } -> "같은 이름의 카테고리가 이미 있어요"
             else -> null
         }
     }

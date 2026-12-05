@@ -1,5 +1,10 @@
 package com.dokkl.gagyebu.ui.inbox
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.dokkl.gagyebu.ui.components.pressBounce
+import com.dokkl.gagyebu.ui.components.confirmHaptic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ui.components.MascotMood
+import com.dokkl.gagyebu.ui.components.EmptyState
 import com.dokkl.gagyebu.ui.components.CategoryBadge
 import com.dokkl.gagyebu.data.local.TransactionWithCategory
 import com.dokkl.gagyebu.domain.TransactionType
@@ -55,20 +62,21 @@ fun InboxScreen(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("확인 대기 ${items.size}건", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(if (items.isEmpty()) "확인 대기" else "확인 대기 ${items.size}건", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (items.isNotEmpty()) {
                 // 원화 금액이 없는 해외 결제는 모두 확정에서 빠진다
-                TextButton(onClick = viewModel::confirmAll) { Text("모두 확정") }
+                val view = LocalView.current
+                TextButton(onClick = { view.confirmHaptic(); viewModel.confirmAll() }) { Text("모두 확정") }
             }
         }
 
         if (items.isEmpty()) {
-            Text(
-                "자동 인식된 결제 내역이 여기에 쌓입니다.\n" +
-                    "확정해야 내역과 통계에 반영됩니다.\n\n" +
+            EmptyState(
+                title = "확인할 내역이 없어요",
+                message = "자동 인식된 결제 내역이 여기에 쌓여요.\n확정해야 내역과 통계에 반영돼요.\n\n" +
                     "아직 설정하지 않았다면 설정 탭에서 알림 접근을 허용해 주세요.",
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                mood = MascotMood.HAPPY,
+                modifier = Modifier.padding(top = 32.dp),
             )
             return@Column
         }
@@ -133,7 +141,7 @@ private fun PendingCard(
             }
             if (tx.needsKrwAmount) {
                 Text(
-                    "해외 결제는 청구된 원화 금액을 입력해야 확정할 수 있습니다. 카드 명세서나 앱에서 확인 후 [수정]을 눌러 입력하세요.",
+                    "해외 결제는 청구된 원화 금액을 입력해야 확정할 수 있어요. 카드 명세서나 앱에서 확인한 뒤 [수정]을 눌러 입력해 주세요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -141,8 +149,8 @@ private fun PendingCard(
             }
             if (tx.isCancellation) {
                 Text(
-                    if (tx.cancelsTransactionId != null) "반영하면 원래 결제 내역이 함께 삭제됩니다."
-                    else "원래 결제 내역을 찾지 못했습니다. 반영하면 이 알림만 지워집니다.",
+                    if (tx.cancelsTransactionId != null) "반영하면 원래 결제 내역이 함께 삭제돼요."
+                    else "원래 결제 내역을 찾지 못했어요. 반영하면 이 알림만 지워져요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -156,7 +164,14 @@ private fun PendingCard(
                 if (!tx.isCancellation) {
                     OutlinedButton(onClick = onEdit) { Text("수정") }
                 }
-                Button(onClick = onConfirm, enabled = !tx.needsKrwAmount) {
+                val view = LocalView.current
+                val confirmSource = remember { MutableInteractionSource() }
+                Button(
+                    onClick = { view.confirmHaptic(); onConfirm() },
+                    enabled = !tx.needsKrwAmount,
+                    interactionSource = confirmSource,
+                    modifier = Modifier.pressBounce(confirmSource),
+                ) {
                     Text(if (tx.isCancellation) "반영" else "확정")
                 }
             }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ui.components.EmptyState
 import com.dokkl.gagyebu.ui.components.CategoryBadge
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.components.DayHeader
@@ -94,10 +95,10 @@ fun CategoryTransactionsScreen(
             }
             if (state.days.isEmpty()) {
                 item {
-                    Text(
-                        "이 달에는 ${category?.name ?: "이 카테고리"} 내역이 없습니다.",
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    EmptyState(
+                        title = "이 달에는 ${category?.name ?: "이 카테고리"} 내역이 없어요",
+                        message = "위의 화살표로 다른 달을 볼 수 있어요.",
+                        mascotSize = 96.dp,
                     )
                 }
             }

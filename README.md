@@ -76,6 +76,14 @@
 - 제목·라벨은 둥근 글꼴 **주아체**(SIL OFL 1.1, `assets/licenses/Jua-OFL.txt`)이고, 본문과 금액은 읽기 쉬운 시스템 글꼴입니다.
 - 카테고리마다 **이모지**를 붙입니다. 편집 창에서 고를 수 있고, 새로 만들 때는 이름을 보고 추천합니다(예: "강아지 사료" → 🐶). 기존 카테고리에는 DB v6 마이그레이션이 이모지를 채웁니다.
 
+#### 마스코트와 말투
+<img src="docs/screenshots/mascot_moods.png" width="360" alt="마스코트 표정: 기본, 꾸벅꾸벅, 신남">
+
+- 저금통 아기돼지 마스코트는 표정이 셋입니다: 기본(확인함이 비었을 때), 꾸벅꾸벅(내역·통계가 비었을 때), 신남(가져오기 완료). 처음 나타날 때 한 번 통통 튀어 들어옵니다.
+- 안내 문구는 모두 "~해요" 말투로 통일했습니다.
+- 저장하면 "기록했어요! 🎉" 토스트와 짧은 진동이 나옵니다. 저장·확정 버튼과 + 버튼은 누르면 살짝 튀어요.
+- 통계 도넛 차트는 조각 사이에 틈을 두고 그려지며 나타나고, 가운데에 가장 많이 쓴 카테고리의 이모지를 보여 줍니다.
+
 #### 화면 캡처 테스트
 기기 없이 JVM(Robolectric + Roborazzi)에서 실제 앱 화면을 PNG로 그립니다. 디자인을 바꾼 뒤 비교할 때 씁니다.
 ```bash
@@ -118,10 +126,14 @@ app/src/main/java/com/dokkl/gagyebu/
 
 ## 앱 아이콘
 
+<img src="store/icon-512.png" width="96" alt="앱 아이콘">
+
+- 민트 배경 위에서 동전을 넣는 **저금통 아기돼지**(마스코트)입니다.
 - 적응형 아이콘(벡터): `res/drawable/ic_launcher_{background,foreground,monochrome}.xml`
+- 돼지 모양은 `scripts/gen_mascot.py` 가 마스코트·아이콘 XML을 함께 만듭니다. 모양을 바꿀 때는 XML이 아니라 스크립트를 고친 뒤 다시 실행하세요.
 - `minSdk` 26이라 크기별 PNG 없이 벡터 하나로 모든 해상도를 처리합니다.
 - `monochrome`은 Android 13 이상의 테마 아이콘용입니다.
-- 플레이스토어 등록용 512×512 PNG: `store/icon-512.png`
+- 플레이스토어 등록용 512×512 PNG: `store/icon-512.png`. 화면 캡처 테스트(`MascotScreenshotTest.storeIcon`)가 `app/build/outputs/roborazzi/icon-512.png` 로 다시 그려 줍니다.
 
 ## 빌드
 

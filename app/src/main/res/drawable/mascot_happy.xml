@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 저금통 아기돼지 마스코트. scripts/gen_mascot.py 로 생성 (직접 고치지 말 것) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M30,78 h10 v10 a3,3 0 0 1 -3,3 h-4 a3,3 0 0 1 -3,-3 z" android:fillColor="#FF9F88" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M60,78 h10 v10 a3,3 0 0 1 -3,3 h-4 a3,3 0 0 1 -3,-3 z" android:fillColor="#FF9F88" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M23,36 L18,15 L41,26 z" android:fillColor="#FF9F88" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M77,36 L82,15 L59,26 z" android:fillColor="#FF9F88" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M14,56 a36,31 0 1,0 72,0 a36,31 0 1,0 -72,0 z" android:fillColor="#FFB8A3" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M42,27.5 h16 a2,2 0 0 1 0,4 h-16 a2,2 0 0 1 0,-4 z" android:fillColor="#7A3B2E" />
+    <path android:pathData="M21,61 a6,4 0 1,0 12,0 a6,4 0 1,0 -12,0 z" android:fillColor="#FF7F72" android:fillAlpha="0.55" />
+    <path android:pathData="M67,61 a6,4 0 1,0 12,0 a6,4 0 1,0 -12,0 z" android:fillColor="#FF7F72" android:fillAlpha="0.55" />
+    <path android:pathData="M39,63 a11,8 0 1,0 22,0 a11,8 0 1,0 -22,0 z" android:fillColor="#FF9A86" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineJoin="round" />
+    <path android:pathData="M44,63 a2,3 0 1,0 4,0 a2,3 0 1,0 -4,0 z" android:fillColor="#7A3B2E" />
+    <path android:pathData="M52,63 a2,3 0 1,0 4,0 a2,3 0 1,0 -4,0 z" android:fillColor="#7A3B2E" />
+    <path android:pathData="M33,48 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0 z" android:fillColor="#7A3B2E" />
+    <path android:pathData="M59,48 a4,4.5 0 1,0 8,0 a4,4.5 0 1,0 -8,0 z" android:fillColor="#7A3B2E" />
+    <path android:pathData="M37.0,46.4 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0 z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M63.00000000000001,46.4 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0 z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M45,74.5 q5,4 10,0" android:strokeColor="#7A3B2E" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

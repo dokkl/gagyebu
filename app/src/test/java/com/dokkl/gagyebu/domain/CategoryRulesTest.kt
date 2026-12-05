@@ -9,10 +9,10 @@ class CategoryRulesTest {
     @Test
     fun `이름 검증`() {
         assertNull(CategoryRules.validateName("반려동물", listOf("식비", "교통")))
-        assertEquals("이름을 입력하세요", CategoryRules.validateName("   ", emptyList()))
-        assertEquals("같은 이름의 카테고리가 이미 있습니다", CategoryRules.validateName(" 식비 ", listOf("식비")))
+        assertEquals("이름을 입력해 주세요", CategoryRules.validateName("   ", emptyList()))
+        assertEquals("같은 이름의 카테고리가 이미 있어요", CategoryRules.validateName(" 식비 ", listOf("식비")))
         assertEquals(
-            "이름은 12자 이하로 입력하세요",
+            "이름은 12자 이하로 입력해 주세요",
             CategoryRules.validateName("가".repeat(13), emptyList()),
         )
         assertNull(CategoryRules.validateName("가".repeat(12), emptyList()))

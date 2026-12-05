@@ -41,7 +41,8 @@ data class EntryForm(
     val installmentMonths: Int? = null,
     val paymentMethod: PaymentMethod? = null,
     val error: String? = null,
-    val done: Boolean = false,
+    /** 저장·삭제가 끝나면 채워진다. 화면은 이 문구를 토스트로 보여 주고 닫힌다 */
+    val doneMessage: String? = null,
 )
 
 /** 입력 화면에서 바로 추가하는 카테고리 */
@@ -170,8 +171,8 @@ class EntryViewModel @Inject constructor(
         val amount = f.amountText.toLongOrNull()
         val categoryId = f.categoryId
         when {
-            amount == null || amount <= 0 -> form.update { it.copy(error = "금액을 입력하세요") }
-            categoryId == null -> form.update { it.copy(error = "카테고리를 선택하세요") }
+            amount == null || amount <= 0 -> form.update { it.copy(error = "금액을 입력해 주세요") }
+            categoryId == null -> form.update { it.copy(error = "카테고리를 골라 주세요") }
             else -> viewModelScope.launch {
                 val base = original ?: TransactionEntity(
                     type = f.type, amount = amount, categoryId = categoryId, date = f.date,
@@ -195,7 +196,7 @@ class EntryViewModel @Inject constructor(
                         status = TransactionStatus.CONFIRMED,
                     ),
                 )
-                form.update { it.copy(done = true) }
+                form.update { it.copy(doneMessage = if (original == null) "기록했어요! 🎉" else "고쳤어요 ✨") }
             }
         }
     }
@@ -204,7 +205,7 @@ class EntryViewModel @Inject constructor(
         val target = original ?: return
         viewModelScope.launch {
             repository.delete(target)
-            form.update { it.copy(done = true) }
+            form.update { it.copy(doneMessage = "삭제했어요") }
         }
     }
 }

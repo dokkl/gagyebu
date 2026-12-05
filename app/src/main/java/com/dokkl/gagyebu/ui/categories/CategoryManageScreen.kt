@@ -85,7 +85,7 @@ fun CategoryManageScreen(
                     modifier = Modifier.padding(16.dp),
                 )
                 Text(
-                    "카테고리를 누르면 이름·이모지·색을 바꾸거나 삭제할 수 있습니다. 화살표로 순서를 바꿉니다.",
+                    "카테고리를 누르면 이름·이모지·색을 바꾸거나 삭제할 수 있어요. 화살표로 순서를 바꿔요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -183,7 +183,7 @@ private fun DeleteDialog(
                 Text("이 카테고리를 삭제할까요?")
             } else {
                 Column {
-                    Text("내역 ${deletion.usageCount}건이 있습니다. 내역을 옮길 카테고리를 고르세요.")
+                    Text("내역 ${deletion.usageCount}건이 있어요. 내역을 옮길 카테고리를 골라 주세요.")
                     Spacer(Modifier.padding(top = 8.dp))
                     Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                         deletion.candidates.forEach { candidate ->

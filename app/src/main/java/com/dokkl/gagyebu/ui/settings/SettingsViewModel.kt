@@ -33,7 +33,7 @@ class SettingsViewModel @Inject constructor(
     fun testParse(text: String) {
         val parsed = parser.parse(SourceKind.SMS, null, null, text, LocalDateTime.now())
         _testResult.value = if (parsed == null) {
-            "결제 알림으로 인식되지 않았습니다.\n(금융기관명, 승인·출금·입금 같은 키워드, ○○원 금액이 모두 있어야 합니다)"
+            "결제 알림으로 인식되지 않았어요.\n(금융기관명, 승인·출금·입금 같은 키워드, ○○원 금액이 모두 있어야 해요)"
         } else {
             buildString {
                 append(

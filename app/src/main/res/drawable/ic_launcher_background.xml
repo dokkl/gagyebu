@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘 배경: 민트 그라데이션 (전경의 피치색 돼지와 대비) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -13,8 +14,8 @@
                 android:startY="0"
                 android:endX="54"
                 android:endY="108"
-                android:startColor="#34A37A"
-                android:endColor="#1B6E50" />
+                android:startColor="#D4F3E9"
+                android:endColor="#93D9C5" />
         </aapt:attr>
     </path>
 </vector>

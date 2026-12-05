@@ -84,7 +84,7 @@ class ImportViewModel @Inject constructor(
     fun onPasteChange(text: String) = _uiState.update { it.copy(pasteText = text, preview = null, result = null) }
 
     fun onPermissionDenied() = _uiState.update {
-        it.copy(message = "문자 읽기 권한이 없어 가져올 수 없습니다. 붙여넣기로 가져오거나, 설정에서 권한을 허용해 주세요.")
+        it.copy(message = "문자 읽기 권한이 없어 가져올 수 없어요. 붙여넣기로 가져오거나, 설정에서 권한을 허용해 주세요.")
     }
 
     fun dismissMessage() = _uiState.update { it.copy(message = null) }
@@ -117,7 +117,7 @@ class ImportViewModel @Inject constructor(
             _uiState.update {
                 outcome.fold(
                     onSuccess = { preview -> it.copy(working = false, preview = preview) },
-                    onFailure = { e -> it.copy(working = false, message = "가져오지 못했습니다: ${e.message ?: e::class.simpleName}") },
+                    onFailure = { e -> it.copy(working = false, message = "가져오지 못했어요: ${e.message ?: e::class.simpleName}") },
                 )
             }
         }

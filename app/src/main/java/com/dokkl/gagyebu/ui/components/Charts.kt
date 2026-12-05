@@ -1,5 +1,11 @@
 package com.dokkl.gagyebu.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import com.dokkl.gagyebu.ui.theme.AmountLarge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,11 +48,20 @@ fun DonutChart(
     centerLabel: String,
     centerValue: String,
     modifier: Modifier = Modifier,
+    centerEmoji: String? = null,
     size: Dp = 200.dp,
     thickness: Dp = 32.dp,
 ) {
     val total = slices.sumOf { it.value }.coerceAtLeast(1)
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
+    // 데이터가 바뀔 때마다 시계 방향으로 그려지며 나타난다
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(slices) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(durationMillis = 700, easing = FastOutSlowInEasing))
+    }
+    // 조각 사이 틈 (한 조각뿐이면 틈 없음)
+    val gapDegrees = if (slices.size > 1) 1.5f else 0f
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val strokePx = thickness.toPx()
@@ -56,14 +71,19 @@ fun DonutChart(
                 drawArc(emptyColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(strokePx))
                 return@Canvas
             }
+            drawArc(emptyColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(strokePx))
             var startAngle = -90f
             slices.forEach { slice ->
-                val sweep = 360f * slice.value / total
-                drawArc(slice.color, startAngle, sweep, false, topLeft, arcSize, style = Stroke(strokePx))
+                val sweep = 360f * slice.value / total * progress.value
+                val visible = (sweep - gapDegrees).coerceAtLeast(0f)
+                if (visible > 0f) {
+                    drawArc(slice.color, startAngle + gapDegrees / 2, visible, false, topLeft, arcSize, style = Stroke(strokePx))
+                }
                 startAngle += sweep
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (centerEmoji != null) Text(centerEmoji, fontSize = 28.sp)
             Text(centerLabel, style = MaterialTheme.typography.labelMedium)
             Text(centerValue, style = AmountLarge)
         }

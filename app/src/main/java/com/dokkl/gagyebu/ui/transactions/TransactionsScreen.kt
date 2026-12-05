@@ -1,5 +1,9 @@
 package com.dokkl.gagyebu.ui.transactions
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.dokkl.gagyebu.ui.components.pressBounce
+import com.dokkl.gagyebu.ui.components.EmptyState
 import com.dokkl.gagyebu.ui.theme.AppTheme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -54,7 +58,8 @@ fun TransactionsScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
+            val fabSource = remember { MutableInteractionSource() }
+            FloatingActionButton(onClick = onAdd, interactionSource = fabSource, modifier = Modifier.pressBounce(fabSource)) {
                 Icon(Icons.Filled.Add, contentDescription = "내역 추가")
             }
         },
@@ -70,13 +75,18 @@ fun TransactionsScreen(
             }
             if (state.days.isEmpty()) {
                 item {
-                    Text(
-                        if (state.methodFilter == null) "이번 달 내역이 없습니다.\n+ 버튼으로 수입·지출을 기록해 보세요."
-                        else "이번 달 ${state.methodFilter?.label} 내역이 없습니다.",
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (state.methodFilter == null) {
+                        EmptyState(
+                            title = "이번 달은 아직 조용해요",
+                            message = "+ 버튼으로 첫 수입·지출을 기록해 보세요.\n결제 알림을 켜 두면 자동으로 채워져요.",
+                        )
+                    } else {
+                        EmptyState(
+                            title = "${state.methodFilter?.label} 내역이 없어요",
+                            message = "다른 결제수단을 골라 보세요.",
+                            mascotSize = 96.dp,
+                        )
+                    }
                 }
             }
             state.days.forEach { (date, list) ->

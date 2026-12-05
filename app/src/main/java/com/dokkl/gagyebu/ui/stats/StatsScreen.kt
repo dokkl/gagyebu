@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ui.components.EmptyState
 import com.dokkl.gagyebu.ui.components.CategoryBadge
 import com.dokkl.gagyebu.domain.CategorySum
 import com.dokkl.gagyebu.domain.MethodSum
@@ -66,22 +67,21 @@ fun StatsScreen(
                 onSelect = viewModel::onTypeChange,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                DonutChart(
-                    slices = state.categorySums.map { DonutSlice(it.total, Color(it.color)) },
-                    centerLabel = "총 $typeLabel",
-                    centerValue = formatWon(state.total),
+            if (state.categorySums.isEmpty()) {
+                EmptyState(
+                    title = "이 달의 $typeLabel 내역이 없어요",
+                    message = "기록이 쌓이면 어디에 많이 썼는지 한눈에 보여 드릴게요.",
                 )
-            }
-        }
-
-        if (state.categorySums.isEmpty()) {
-            item {
-                Text(
-                    "이 달의 $typeLabel 내역이 없습니다.",
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            } else {
+                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                    DonutChart(
+                        slices = state.categorySums.map { DonutSlice(it.total, Color(it.color)) },
+                        centerLabel = "총 $typeLabel",
+                        centerValue = formatWon(state.total),
+                        // 가장 많이 쓴(번) 카테고리의 이모지
+                        centerEmoji = state.categorySums.first().emoji.ifBlank { null },
+                    )
+                }
             }
         }
 
@@ -206,7 +206,7 @@ private fun MethodCard(title: String, sums: List<MethodSum>) {
 
             if (sums.any { it.method == null }) {
                 Text(
-                    "미지정: 결제수단을 고르지 않았거나 자동으로 판별하지 못한 내역입니다.",
+                    "미지정: 결제수단을 고르지 않았거나 자동으로 판별하지 못한 내역이에요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),

@@ -1,5 +1,20 @@
 package com.dokkl.gagyebu.screenshot
 
+import com.dokkl.gagyebu.ui.components.MascotMood
+import com.dokkl.gagyebu.ui.components.Mascot
+import com.dokkl.gagyebu.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,7 +56,7 @@ import javax.inject.Inject
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
-abstract class ScreenshotTestBase(private val mode: String) {
+abstract class ScreenshotTestBase(private val mode: String, private val withData: Boolean = true) {
 
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
@@ -52,6 +67,7 @@ abstract class ScreenshotTestBase(private val mode: String) {
     @Before
     fun seed(): Unit = runBlocking {
         hilt.inject()
+        if (!withData) return@runBlocking
         val today = LocalDate.now()
         suspend fun cat(name: String, type: TransactionType = TransactionType.EXPENSE) =
             categoryDao.findIdByName(name, type)!!
@@ -88,6 +104,10 @@ abstract class ScreenshotTestBase(private val mode: String) {
 
     @Test
     fun screens() {
+        if (!withData) {
+            shot("empty_1_transactions"); tab("통계"); shot("empty_2_stats"); tab("확인"); shot("empty_3_inbox")
+            return
+        }
         shot("1_transactions")
         tab("통계"); shot("2_stats")
         tab("확인"); shot("3_inbox")
@@ -99,6 +119,9 @@ abstract class ScreenshotTestBase(private val mode: String) {
 
 @HiltAndroidTest
 class LightScreenshotTest : ScreenshotTestBase("light")
+
+@HiltAndroidTest
+class EmptyScreenshotTest : ScreenshotTestBase("light", withData = false)
 
 @HiltAndroidTest
 @Config(qualifiers = "+night")
@@ -125,5 +148,37 @@ class EditorDialogScreenshotTest {
             }
         }
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/light/4b_category_editor.png")
+    }
+}
+
+/** 마스코트 표정 3종과 플레이스토어용 512px 아이콘 (store/icon-512.png 로 복사해 쓴다) */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w600dp-h800dp-mdpi")
+class MascotScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun moods() {
+        compose.setContent {
+            GagyebuTheme {
+                Row(Modifier.background(Color(0xFFFFF8F3)).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    MascotMood.entries.forEach { Mascot(it, size = 160.dp) }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/mascot_moods.png")
+    }
+
+    @Test
+    fun storeIcon() {
+        // mdpi 라서 1dp = 1px. 마스크 없는 정사각형 (플레이스토어가 모서리를 깎는다)
+        compose.setContent {
+            Box(Modifier.size(512.dp)) {
+                Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+            }
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/icon-512.png")
     }
 }
