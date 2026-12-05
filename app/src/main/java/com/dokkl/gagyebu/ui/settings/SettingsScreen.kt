@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.capture.Institutions
 import com.dokkl.gagyebu.capture.NotificationAccess
+import com.dokkl.gagyebu.domain.ThemeMode
 
 @Composable
 fun SettingsScreen(
@@ -45,6 +46,7 @@ fun SettingsScreen(
     val captureEnabled by viewModel.captureEnabled.collectAsStateWithLifecycle()
     val testResult by viewModel.testResult.collectAsStateWithLifecycle()
     val splitInstallments by viewModel.splitInstallments.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
     var showDisclosure by remember { mutableStateOf(false) }
     var testInput by remember { mutableStateOf("") }
@@ -95,13 +97,13 @@ fun SettingsScreen(
         }
 
         SectionCard("할부 기록 방식") {
-            InstallmentOption(
+            RadioOption(
                 title = "결제한 달에 전액 기록",
                 description = "카드 승인 금액 그대로 기록해요.",
                 selected = !splitInstallments,
                 onSelect = { viewModel.setSplitInstallments(false) },
             )
-            InstallmentOption(
+            RadioOption(
                 title = "매월 나눠 기록",
                 description = "예: 30만원 3개월 → 매월 10만원씩 3건. 실제 지출 흐름에 가까워요.",
                 selected = splitInstallments,
@@ -111,6 +113,27 @@ fun SettingsScreen(
                 "바꾼 설정은 이후 확정하는 할부부터 적용돼요.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SectionCard("화면 테마") {
+            RadioOption(
+                title = "기기 설정 따름",
+                description = "기기의 다크 모드 설정에 맞춰요.",
+                selected = themeMode == ThemeMode.SYSTEM,
+                onSelect = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
+            )
+            RadioOption(
+                title = "라이트",
+                description = "항상 밝은 화면으로 보여요.",
+                selected = themeMode == ThemeMode.LIGHT,
+                onSelect = { viewModel.setThemeMode(ThemeMode.LIGHT) },
+            )
+            RadioOption(
+                title = "다크",
+                description = "항상 어두운 화면으로 보여요.",
+                selected = themeMode == ThemeMode.DARK,
+                onSelect = { viewModel.setThemeMode(ThemeMode.DARK) },
             )
         }
 
@@ -177,7 +200,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun InstallmentOption(title: String, description: String, selected: Boolean, onSelect: () -> Unit) {
+private fun RadioOption(title: String, description: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
         verticalAlignment = Alignment.CenterVertically,

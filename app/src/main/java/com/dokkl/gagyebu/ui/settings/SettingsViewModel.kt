@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.PaymentParser
 import com.dokkl.gagyebu.capture.SourceKind
+import com.dokkl.gagyebu.domain.ThemeMode
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.util.formatWon
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,12 +23,14 @@ class SettingsViewModel @Inject constructor(
 
     val captureEnabled: StateFlow<Boolean> = appSettings.captureEnabled
     val splitInstallments: StateFlow<Boolean> = appSettings.splitInstallments
+    val themeMode: StateFlow<ThemeMode> = appSettings.themeMode
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()
 
     fun setCaptureEnabled(value: Boolean) = appSettings.setCaptureEnabled(value)
     fun setSplitInstallments(value: Boolean) = appSettings.setSplitInstallments(value)
+    fun setThemeMode(value: ThemeMode) = appSettings.setThemeMode(value)
 
     /** 알림 문구를 붙여넣어 파서가 어떻게 읽는지 확인한다. 아무것도 저장하지 않는다. */
     fun testParse(text: String) {

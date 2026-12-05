@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.dokkl.gagyebu.domain.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
     /** true: 할부를 매월 나눠 기록 / false: 결제한 달에 전액 기록 */
     val splitInstallments: StateFlow<Boolean> = _splitInstallments.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(
+        ThemeMode.entries.firstOrNull { it.name == prefs.getString(KEY_THEME_MODE, null) } ?: ThemeMode.SYSTEM,
+    )
+
+    /** 화면 테마. 기본은 기기 설정을 따른다. */
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
     fun setCaptureEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_CAPTURE_ENABLED, value).apply()
         _captureEnabled.value = value
@@ -36,9 +44,15 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         _splitInstallments.value = value
     }
 
+    fun setThemeMode(value: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, value.name).apply()
+        _themeMode.value = value
+    }
+
     private companion object {
         const val KEY_CAPTURE_ENABLED = "enabled"
         const val KEY_SPLIT_INSTALLMENTS = "split_installments"
+        const val KEY_THEME_MODE = "theme_mode"
     }
 }
 
