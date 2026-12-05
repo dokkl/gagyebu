@@ -248,7 +248,7 @@ private fun ResultCard(result: ImportResult, onOpenInbox: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Mascot(if (result.saved > 0) MascotMood.CHEER else MascotMood.HAPPY, size = 56.dp)
-                Text("가져오기 완료", style = MaterialTheme.typography.titleMedium)
+                Text(if (result.saved > 0) "저금이가 다 가져왔어요!" else "가져오기 완료", style = MaterialTheme.typography.titleMedium)
             }
             Text(
                 buildString {

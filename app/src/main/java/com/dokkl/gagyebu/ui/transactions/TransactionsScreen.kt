@@ -77,8 +77,8 @@ fun TransactionsScreen(
                 item {
                     if (state.methodFilter == null) {
                         EmptyState(
-                            title = "이번 달은 아직 조용해요",
-                            message = "+ 버튼으로 첫 수입·지출을 기록해 보세요.\n결제 알림을 켜 두면 자동으로 채워져요.",
+                            title = "저금이가 첫 기록을 기다려요",
+                            message = "+ 버튼으로 수입·지출을 기록해 보세요.\n결제 알림을 켜 두면 자동으로 채워져요.",
                         )
                     } else {
                         EmptyState(

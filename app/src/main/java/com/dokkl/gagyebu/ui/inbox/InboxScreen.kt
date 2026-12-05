@@ -73,7 +73,7 @@ fun InboxScreen(
         if (items.isEmpty()) {
             EmptyState(
                 title = "확인할 내역이 없어요",
-                message = "자동 인식된 결제 내역이 여기에 쌓여요.\n확정해야 내역과 통계에 반영돼요.\n\n" +
+                message = "저금이가 자동 인식한 결제 내역을 여기에 모아 둘게요.\n확정해야 내역과 통계에 반영돼요.\n\n" +
                     "아직 설정하지 않았다면 설정 탭에서 알림 접근을 허용해 주세요.",
                 mood = MascotMood.HAPPY,
                 modifier = Modifier.padding(top = 32.dp),

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 저금통 아기돼지 마스코트. scripts/gen_mascot.py 로 생성 (직접 고치지 말 것) -->
+<!-- 마스코트 저금이(저금통 아기돼지). scripts/gen_mascot.py 로 생성 (직접 고치지 말 것) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="120dp"
     android:height="120dp"

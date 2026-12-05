@@ -1,5 +1,5 @@
 """
-저금통 아기돼지 마스코트와 앱 아이콘 벡터 생성기 (100x100 설계 좌표).
+마스코트 '저금이'(저금통 아기돼지)와 앱 아이콘 벡터 생성기 (100x100 설계 좌표).
   python3 scripts/gen_mascot.py
 app/src/main/res/drawable 의 mascot_*.xml, ic_launcher_foreground.xml, ic_launcher_monochrome.xml 을 덮어쓴다.
 모양을 바꿀 때는 XML 을 직접 고치지 말고 이 스크립트를 고친 뒤 다시 실행한다.
@@ -63,7 +63,7 @@ MOODS = {
     "mascot_cheer": eyes_happy() + [fill("M44,72 h12 a6,6 0 0 1 -12,0 z", INK, stroke=False), sparkle(88, 30, 7), sparkle(12, 40, 5), sparkle(84, 48, 4, GOLD)],
 }
 
-def vector(items, w=120, view=100, note="저금통 아기돼지 마스코트"):
+def vector(items, w=120, view=100, note="마스코트 저금이(저금통 아기돼지)"):
     head = f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {note}. scripts/gen_mascot.py 로 생성 (직접 고치지 말 것) -->\n'
 
     inner = "\n    ".join(items)
@@ -79,7 +79,7 @@ def group(items, scale, tx, ty):
 # 동전 위(6)~발끝(91)의 가운데를 아이콘 중심에 맞추고, 귀 끝이 안전 영역 원(반지름 33) 안에 들도록 66%
 s = 0.66; tx = 54 - 50 * s; ty = 54 - 48.5 * s
 fg = vector([group(body(coin=True) + MOODS["mascot_happy"], s, round(tx, 2), round(ty, 2))], w=108, view=108,
-            note="앱 아이콘 전경: 동전을 넣는 저금통 아기돼지. 런처 마스크 안전 영역(지름 66dp)에 맞춰 66%로 축소")
+            note="앱 아이콘 전경: 동전을 넣는 저금이(저금통 아기돼지). 런처 마스크 안전 영역(지름 66dp)에 맞춰 66%로 축소")
 open(f"{OUT}/drawable/ic_launcher_foreground.xml", "w").write(fg)
 
 # 테마 아이콘(Android 13+): 실루엣만

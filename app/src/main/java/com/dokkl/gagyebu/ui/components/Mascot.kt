@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dokkl.gagyebu.R
 
-/** 저금통 아기돼지 마스코트의 표정 */
+/** 마스코트 '저금이'(저금통 아기돼지)의 표정 */
 enum class MascotMood(val drawable: Int) {
     /** 기본 */
     HAPPY(R.drawable.mascot_happy),
@@ -34,7 +34,7 @@ enum class MascotMood(val drawable: Int) {
 }
 
 /**
- * 마스코트. 처음 나타날 때 한 번 통통 튀어 들어온다.
+ * 마스코트 '저금이'. 처음 나타날 때 한 번 통통 튀어 들어온다.
  * (계속 움직이는 애니메이션은 배터리와 화면 캡처 테스트에 부담이라 쓰지 않는다)
  */
 @Composable

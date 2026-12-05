@@ -70,7 +70,7 @@ fun StatsScreen(
             if (state.categorySums.isEmpty()) {
                 EmptyState(
                     title = "이 달의 $typeLabel 내역이 없어요",
-                    message = "기록이 쌓이면 어디에 많이 썼는지 한눈에 보여 드릴게요.",
+                    message = "기록이 쌓이면 저금이가 어디에 많이 썼는지 한눈에 보여 드릴게요.",
                 )
             } else {
                 Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
