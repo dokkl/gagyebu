@@ -165,7 +165,11 @@ Android Studio(최신 안정판)에서 프로젝트 폴더를 열면 Gradle Sync
 - **키스토어 파일과 비밀번호는 꼭 백업하세요.** 업로드 키를 잃어버려도 Play Console에서 재설정을 요청할 수는 있지만, 처리되는 동안 업데이트를 올릴 수 없습니다.
 - 스토어에서 받은 앱은 구글의 앱 서명 키로 서명돼 있습니다. 그래서 직접 빌드한 `full` 릴리즈 APK로 덮어 설치할 수 없습니다. 바꾸려면 지우고 다시 설치해야 하고, 이때 데이터도 지워집니다.
 
-라이브러리 버전은 `gradle/libs.versions.toml` 에 모여 있습니다. 플레이스토어 출시 전에 Android Studio의 업데이트 제안에 따라 AGP, Compose BOM, `targetSdk` 를 최신으로 올리세요. 플레이는 매년 최소 `targetSdk` 기준을 올립니다.
+라이브러리 버전은 `gradle/libs.versions.toml` 에 모여 있습니다. `compileSdk`·`targetSdk` 는 36(Android 16)으로, 2026년 8월 31일부터 적용된 플레이 요건(새 앱·업데이트는 API 36 이상)을 맞춥니다.
+
+- 빌드 도구는 **AGP 8.13**(8.x의 마지막)에 머물러 있습니다. AGP 9는 Kotlin 플러그인 구조가 크게 바뀌어 따로 옮겨야 합니다.
+- 그래서 AGP 9.1·compileSdk 37 을 요구하는 최신 라이브러리는 쓸 수 없고, 그 직전 버전으로 맞췄습니다: Compose BOM 2026.06.01, core 1.18, lifecycle 2.10, navigation 2.9, hilt-navigation-compose 1.3, Hilt 2.58(2.59부터 AGP 9 필요).
+- 다음 해 요건(API 37)이 오기 전에 AGP 9로 옮기고 라이브러리를 함께 올리세요.
 
 ## 데이터 모델
 

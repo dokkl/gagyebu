@@ -99,7 +99,7 @@ class LedgerRepository @Inject constructor(
         }
         db.withTransaction {
             val firstId = if (entity.id == 0L) transactionDao.insert(entity) else entity.id
-            InstallmentPlanner.split(entity.amount, months!!, entity.date).forEach { part ->
+            InstallmentPlanner.split(entity.amount, months, entity.date).forEach { part ->
                 val row = entity.copy(
                     id = if (part.index == 1) firstId else 0,
                     amount = part.amount,

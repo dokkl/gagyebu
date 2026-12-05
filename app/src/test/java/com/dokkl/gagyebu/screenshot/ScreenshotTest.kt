@@ -55,7 +55,7 @@ import javax.inject.Inject
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class ScreenshotTestBase(private val mode: String, private val withData: Boolean = true) {
 
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
@@ -133,7 +133,7 @@ class DarkScreenshotTest : ScreenshotTestBase("dark")
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class EditorDialogScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -154,7 +154,7 @@ class EditorDialogScreenshotTest {
 /** 마스코트 표정 3종과 플레이스토어용 512px 아이콘 (store/icon-512.png 로 복사해 쓴다) */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w600dp-h800dp-mdpi")
+@Config(sdk = [36], qualifiers = "w600dp-h800dp-mdpi")
 class MascotScreenshotTest {
     @get:Rule val compose = createComposeRule()
 

@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 
 /** 이미 설치된 앱의 DB 가 새 버전으로 올라갈 때 데이터가 맞게 바뀌는지 (Flyway 마이그레이션 검증과 같은 역할) */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class MigrationTest {
 
     @get:Rule
