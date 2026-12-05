@@ -36,7 +36,10 @@ import com.dokkl.gagyebu.capture.Institutions
 import com.dokkl.gagyebu.capture.NotificationAccess
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onManageCategories: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
     val captureEnabled by viewModel.captureEnabled.collectAsStateWithLifecycle()
     val testResult by viewModel.testResult.collectAsStateWithLifecycle()
@@ -75,6 +78,11 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 )
                 Button(onClick = { showDisclosure = true }) { Text("알림 접근 허용하기") }
             }
+        }
+
+        SectionCard("카테고리") {
+            Text("카테고리를 추가·편집하거나 순서를 바꿉니다.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = onManageCategories) { Text("카테고리 관리") }
         }
 
         SectionCard("할부 기록 방식") {

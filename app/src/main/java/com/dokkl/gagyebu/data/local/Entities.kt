@@ -112,4 +112,7 @@ data class CategoryTotalRow(val categoryId: Long, val name: String, val color: L
 
 data class MonthTotalRow(val yearMonth: String, val total: Long)
 
+/** 카테고리별 내역 수 (확인 대기 포함) */
+data class CategoryUsage(val categoryId: Long, val count: Int)
+
 data class MethodTotalRow(val paymentMethod: PaymentMethod?, val total: Long)

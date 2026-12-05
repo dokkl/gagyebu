@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dokkl.gagyebu.ui.categories.CategoryManageScreen
 import com.dokkl.gagyebu.ui.category.CategoryTransactionsScreen
 import com.dokkl.gagyebu.ui.entry.EntryScreen
 import com.dokkl.gagyebu.ui.inbox.InboxScreen
@@ -42,6 +43,7 @@ object Routes {
     const val ENTRY = "entry?id={id}"
     fun entry(id: Long? = null) = if (id == null) "entry" else "entry?id=$id"
 
+    const val CATEGORY_MANAGE = "categories"
     const val CATEGORY = "category/{categoryId}?month={month}"
     fun category(categoryId: Long, month: YearMonth) = "category/$categoryId?month=$month"
 }
@@ -125,7 +127,10 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
                 InboxScreen(onEdit = { id -> navController.navigate(Routes.entry(id)) })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen()
+                SettingsScreen(onManageCategories = { navController.navigate(Routes.CATEGORY_MANAGE) })
+            }
+            composable(Routes.CATEGORY_MANAGE) {
+                CategoryManageScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.ENTRY,

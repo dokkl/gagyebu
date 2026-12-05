@@ -124,6 +124,10 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    /** 카테고리를 지우기 전에 내역을 다른 카테고리로 옮긴다 */
+    @Query("UPDATE transactions SET categoryId = :to WHERE categoryId = :from")
+    suspend fun reassignCategory(from: Long, to: Long)
+
     /** 내역 하나, 또는 그 내역이 1회차인 할부 묶음 전체를 지운다 */
     @Query("DELETE FROM transactions WHERE id = :id OR installmentGroupId = :id")
     suspend fun deleteWithInstallments(id: Long)
@@ -168,8 +172,26 @@ interface CategoryDao {
     @Query("SELECT id FROM categories WHERE type = :type ORDER BY sortOrder, id LIMIT 1")
     suspend fun firstIdByType(type: TransactionType): Long?
 
+    @Query("SELECT categoryId, COUNT(*) AS count FROM transactions GROUP BY categoryId")
+    fun observeUsageCounts(): Flow<List<CategoryUsage>>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :id")
+    suspend fun usageCount(id: Long): Int
+
+    @Query("SELECT MAX(sortOrder) FROM categories WHERE type = :type")
+    suspend fun maxSortOrder(type: TransactionType): Int?
+
+    @Query("UPDATE categories SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, sortOrder: Int)
+
     @Insert
     suspend fun insert(entity: CategoryEntity): Long
+
+    @Update
+    suspend fun update(entity: CategoryEntity)
+
+    @Delete
+    suspend fun delete(entity: CategoryEntity)
 }
 
 @Dao
@@ -179,4 +201,7 @@ interface MerchantRuleDao {
 
     @Upsert
     suspend fun upsert(rule: MerchantCategoryRule)
+
+    @Query("UPDATE merchant_category_rules SET categoryId = :to WHERE categoryId = :from")
+    suspend fun reassignCategory(from: Long, to: Long)
 }
