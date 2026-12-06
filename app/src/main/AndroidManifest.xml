@@ -18,7 +18,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 문자 앱에서 "공유 → 가계부": 결제 문자 텍스트를 받아 가져오기 화면에서 분석 -->
+            <!-- 문자 앱에서 "공유 → 저금이 가계부": 결제 문자 텍스트를 받아 가져오기 화면에서 분석 -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

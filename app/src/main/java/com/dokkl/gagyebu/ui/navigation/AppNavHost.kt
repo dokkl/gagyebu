@@ -66,7 +66,7 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
     val pendingCount by viewModel.pendingCount.collectAsStateWithLifecycle()
     val sharedText by viewModel.sharedText.collectAsStateWithLifecycle()
 
-    // 문자 앱에서 "공유 → 가계부"로 들어오면 가져오기 화면을 연다 (텍스트는 화면의 ViewModel 이 가져간다)
+    // 문자 앱에서 "공유 → 저금이 가계부"로 들어오면 가져오기 화면을 연다 (텍스트는 화면의 ViewModel 이 가져간다)
     LaunchedEffect(sharedText) {
         if (sharedText != null) navController.navigate(Routes.IMPORT) { launchSingleTop = true }
     }

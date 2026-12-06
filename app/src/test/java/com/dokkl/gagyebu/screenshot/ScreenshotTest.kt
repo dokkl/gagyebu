@@ -219,7 +219,10 @@ class FeatureGraphicTest {
                 ) {
                     Mascot(MascotMood.CHEER, size = 340.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("가계부", fontFamily = Jua, fontSize = 112.sp, lineHeight = 120.sp, color = Color(0xFF5A2A20))
+                        Column {
+                            Text("저금이", fontFamily = Jua, fontSize = 60.sp, lineHeight = 64.sp, color = Color(0xFFE07A62))
+                            Text("가계부", fontFamily = Jua, fontSize = 112.sp, lineHeight = 116.sp, color = Color(0xFF5A2A20))
+                        }
                         Text(
                             "결제 알림이 오면\n저금이가 알아서 기록해요",
                             fontFamily = Jua, fontSize = 40.sp, lineHeight = 52.sp, color = Color(0xFF7A4A3E),

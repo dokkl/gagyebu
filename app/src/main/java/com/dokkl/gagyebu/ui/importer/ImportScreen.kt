@@ -134,7 +134,7 @@ fun ImportScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("붙여넣기로 가져오기", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "문자 앱에서 결제 문자를 여러 개 골라 복사해 붙여넣거나, 문자 앱의 '공유 → 가계부'로 보내 주세요. " +
+                        "문자 앱에서 결제 문자를 여러 개 골라 복사해 붙여넣거나, 문자 앱의 '공유 → 저금이 가계부'로 보내 주세요. " +
                             "메시지가 빈 줄이나 [Web발신], [카드사명]으로 구분되면 한 번에 여러 건을 인식해요.",
                         style = MaterialTheme.typography.bodySmall,
                     )

@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
-    /** 문자 앱 등에서 "공유 → 가계부"로 보낸 텍스트 */
+    /** 문자 앱 등에서 "공유 → 저금이 가계부"로 보낸 텍스트 */
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
         intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let(sharedTextHolder::offer)
