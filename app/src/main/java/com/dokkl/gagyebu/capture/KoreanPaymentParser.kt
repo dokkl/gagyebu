@@ -24,8 +24,16 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         text: String,
         postedAt: LocalDateTime,
     ): ParsedPayment? {
-        val body = text.trim()
-        if (body.isEmpty()) return null
+        val text0 = text.trim()
+        if (text0.isEmpty()) return null
+        // 금융 앱 푸시는 금액이나 "결제"를 제목에 두는 경우가 많다 (예: 토스 "5,500원 결제").
+        // 문자·알림톡은 제목이 발신번호·채널명이라 본문만 본다.
+        val titleText = title?.trim().orEmpty()
+        val body = if (kind == SourceKind.FINANCIAL_APP && titleText.isNotEmpty() && !text0.contains(titleText)) {
+            "$titleText\n$text0"
+        } else {
+            text0
+        }
 
         val institution = when (kind) {
             SourceKind.FINANCIAL_APP -> Institutions.find(title) ?: Institutions.find(body) ?: sourceLabel ?: return null
@@ -40,7 +48,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         val foreign = ForeignAmountExtractor.extract(body)
         if (amount == null && foreign == null) return null
         val isCancellation = AmountExtractor.isCancellation(body)
-        val type = if (!isCancellation && body.contains("입금") && !body.contains("출금")) {
+        // 제목이 "입출금 알림"처럼 둘 다 담는 경우가 있어, 입금·출금은 본문에 있으면 본문으로 판단한다
+        val flowText = if (text0.contains("입금") || text0.contains("출금")) text0 else body
+        val type = if (!isCancellation && flowText.contains("입금") && !flowText.contains("출금")) {
             TransactionType.INCOME
         } else {
             TransactionType.EXPENSE
@@ -51,7 +61,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         return ParsedPayment(
             type = type,
             amount = amount,
-            merchant = timeMatch?.let { extractMerchant(body.substring(it.range.last + 1)) },
+            merchant = timeMatch?.let { extractMerchant(body.substring(it.range.last + 1)) }
+                ?: merchantWithoutTime(kind, body),
             occurredAt = timeMatch?.let { toDateTime(it, postedAt) } ?: postedAt,
             isCancellation = isCancellation,
             institution = institution,
@@ -72,6 +83,30 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         return line.trim().trim('.', ',', '-', '|', '/').trim().take(30).ifEmpty { null }
     }
 
+    /**
+     * 시각이 없는 앱 푸시용. 카드 앱 푸시는 보통 시각 없이 짧게 온다.
+     * - "스타벅스에서 5,500원 결제했어요" → "에서" 앞
+     * - "5,500원 결제 | 스타벅스" / 제목 "스타벅스", 본문 "토스뱅크 체크카드 5,500원 결제" →
+     *   줄이나 | 로 나눈 조각 중 금액·결제 문구·카드 이름이 아닌 첫 조각
+     */
+    private fun merchantWithoutTime(kind: SourceKind, body: String): String? {
+        AT_MERCHANT.find(body)?.let { m -> clean(m.groupValues[1])?.let { return it } }
+        if (kind != SourceKind.FINANCIAL_APP) return null
+        return body.split('\n', '|', '·', '/')
+            .map { it.trim() }
+            .firstOrNull { seg ->
+                seg.isNotEmpty() &&
+                    AmountExtractor.extract(seg) == null &&
+                    seg.count(Char::isDigit) < 4 && // 카드번호·시각 조각
+                    PAYMENT_KEYWORDS.none { seg.contains(it) } &&
+                    NOT_MERCHANT_WORDS.none { seg.contains(it) } &&
+                    Institutions.find(seg) == null
+            }
+            ?.let { clean(it) }
+    }
+
+    private fun clean(s: String): String? = s.trim().trim('.', ',', '-', '|', '/', '[', ']').trim().take(30).ifEmpty { null }
+
     /** 알림의 MM/DD HH:mm 에 연도를 붙인다. 1월에 받은 12/31 알림은 작년으로 본다. */
     private fun toDateTime(match: MatchResult, postedAt: LocalDateTime): LocalDateTime? {
         val (month, day, hour, minute) = match.destructured
@@ -86,6 +121,12 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
 
         private val PAYMENT_KEYWORDS = listOf("승인", "결제", "사용", "출금", "입금", "취소", "이체")
 
+        /** "스타벅스에서 5,500원" 의 가맹점. 줄 처음부터 "에서"까지 */
+        private val AT_MERCHANT = Regex("""(?m)^\s*(?:\[[^\]]*\]\s*)?([^\n|]+?)에서\s*(?:\d{1,3}(?:,\d{3})+|\d+)\s*원""")
+
+        /** 가맹점이 아닌 조각 (카드 이름, 안내 문구) */
+        private val NOT_MERCHANT_WORDS = listOf("카드", "체크", "님", "알림", "완료", "Web발신", "토스", "잔액", "누적")
+
         /**
          * 결제처럼 보이지만 기록하면 안 되는 알림.
          * - 카드대금 출금: 카드 사용 시점에 이미 지출로 잡혔으므로 또 잡으면 이중 계산
@@ -93,6 +134,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
          */
         private val IGNORE_KEYWORDS = listOf(
             "카드대금", "결제대금", "카드값", "거절", "실패", "(광고)", "[광고]", "인증번호", "예정",
+            // 금융 앱의 홍보·혜택 푸시 ("결제하면 1,000원 캐시백")
+            "캐시백", "이벤트", "혜택", "쿠폰", "받아가세요", "하면 ",
         )
 
         private val MERCHANT_STOP_WORDS = listOf("누적", "잔액", "사용가능", "일시불", "할부")

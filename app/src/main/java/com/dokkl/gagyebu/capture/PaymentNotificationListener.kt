@@ -36,8 +36,11 @@ class PaymentNotificationListener : NotificationListenerService() {
         val extras = notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         // 긴 문자는 EXTRA_TEXT 가 잘려 있으므로 BIG_TEXT 를 먼저 본다
+        // 여러 건이 묶인 알림(InboxStyle)은 EXTRA_TEXT 가 비고 줄 목록만 있을 수 있다
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: return
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull())
+            ?.toString()?.takeIf { it.isNotBlank() } ?: return
 
         scope.launch {
             runCatching { processor.process(sbn.packageName, title, text, sbn.postTime) }
