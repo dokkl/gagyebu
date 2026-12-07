@@ -9,7 +9,11 @@ package com.dokkl.gagyebu.capture
  */
 object RcsBody {
     private val STRING_FIELD = Regex(""""([^"\\]*)"\s*:\s*"((?:[^"\\]|\\.)*)"""")
+    /** 화면에 보이는 글자를 담는 항목 이름 */
+    private val TEXT_KEYS = setOf("text", "title", "description", "subtitle", "label", "value", "body", "content", "message")
+
     private val SKIP_KEYS = setOf(
+        "widget", "view", "class", "name", "action", "visibility",
         "url", "uri", "mediaurl", "thumbnailurl", "type", "contenttype", "mediacontenttype",
         "postbackdata", "data", "id", "messageid",
     )
@@ -26,6 +30,7 @@ object RcsBody {
     private val LAYOUT_VALUES = setOf(
         "textstart", "textend", "textcenter", "start", "end", "center", "left", "right", "top", "bottom",
         "bold", "normal", "italic", "vertical", "horizontal", "true", "false", "null",
+        "textview", "imageview", "linearlayout", "relativelayout", "framelayout", "button", "view", "divider", "space",
     )
     private val ENUM_VALUE = Regex("""[A-Z]+(?:_[A-Z]+)+""") // SHORT_HEIGHT 처럼 밑줄이 있는 설정값
 
@@ -38,11 +43,12 @@ object RcsBody {
     fun toPlainText(body: String): String {
         val trimmed = body.trim()
         if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return body
-        val values = STRING_FIELD.findAll(trimmed)
-            .filter { !isLayoutKey(it.groupValues[1]) }
-            .map { unescape(it.groupValues[2]).trim() }
+        val fields = STRING_FIELD.findAll(trimmed).map { it.groupValues[1] to unescape(it.groupValues[2]).trim() }.toList()
+        // 글자를 담는 항목("text" 등)이 있으면 그것만 쓴다. 화면 구성 정보("widget":"TextView")가 섞이지 않는다.
+        val textOnly = fields.filter { (key, _) -> key.lowercase() in TEXT_KEYS }
+        val values = (textOnly.ifEmpty { fields.filter { (key, _) -> !isLayoutKey(key) } })
+            .map { it.second }
             .filter { it.isNotEmpty() && !it.startsWith("http") && !it.startsWith("tel:") && !isLayoutValue(it) }
-            .toList()
         return if (values.isEmpty()) body else values.joinToString("\n")
     }
 

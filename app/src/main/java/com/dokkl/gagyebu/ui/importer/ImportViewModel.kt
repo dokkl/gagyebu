@@ -33,6 +33,8 @@ data class ImportPreview(
     val missed: List<RawMessage> = emptyList(),
     /** 읽지 못한 저장소가 있을 때의 안내 */
     val note: String? = null,
+    /** 채팅+ 카드 승인 메시지 한 건의 가공 전 원본. 형식을 알려 줄 때 복사한다 */
+    val rcsSample: String? = null,
 )
 
 data class ImportResult(val saved: Int, val duplicates: Int, val cancellationsApplied: Int)
@@ -128,7 +130,8 @@ class ImportViewModel @Inject constructor(
             val outcome = runCatching {
                 val messages = load()
                 val analysis = ImportAnalyzer.analyzeWithMisses(parser, messages, LocalDateTime.now())
-                ImportPreview(scannedLabel(messages), analysis.payments, analysis.missed, note())
+                val sample = messages.lastOrNull { it.isRcs && it.original != null && it.original != it.body && "승인" in it.body }
+                ImportPreview(scannedLabel(messages), analysis.payments, analysis.missed, note(), sample?.original)
             }
             _uiState.update {
                 outcome.fold(

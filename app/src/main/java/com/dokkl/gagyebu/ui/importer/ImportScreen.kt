@@ -208,6 +208,14 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             if (preview.missed.isNotEmpty()) MissedSection(preview.missed)
+            preview.rcsSample?.let { sample ->
+                val clipboard = LocalClipboardManager.current
+                val context = LocalContext.current
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(sample))
+                    Toast.makeText(context, "채팅+ 원본 1건을 복사했어요", Toast.LENGTH_SHORT).show()
+                }) { Text("가맹점이 이상하게 나오면: 채팅+ 원본 1건 복사") }
+            }
             if (preview.payments.isEmpty()) {
                 Text(
                     "결제 문자를 찾지 못했어요. 기간을 넓히거나, 설정 탭의 인식 테스트로 문구가 인식되는지 확인해 보세요.",

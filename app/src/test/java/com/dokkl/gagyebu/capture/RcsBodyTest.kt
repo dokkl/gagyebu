@@ -55,4 +55,19 @@ class RcsBodyTest {
         assertEquals(1_500L, p.amount)
         assertEquals("NETFLIX", p.merchant)
     }
+
+    @Test
+    fun `화면 구성 정보(widget TextView)는 읽지 않는다`() {
+        // 실제 기기에서 가맹점 자리에 "TextView"가 나왔다
+        val json = """{"widget":"LinearLayout","children":[{"widget":"TextView","text":"승인"},
+            {"widget":"TextView","text":"금액"},{"widget":"TextView","text":"1,500원"},
+            {"widget":"TextView","text":"카드"},{"widget":"TextView","text":"하나0*5*"},
+            {"widget":"TextView","text":"사용처"},{"widget":"TextView","text":"GS25"},
+            {"widget":"TextView","text":"거래시간"},{"widget":"TextView","text":"11/02 09:29"}]}"""
+        val plain = RcsBody.toPlainText(json)
+        assertEquals(false, plain.contains("TextView"))
+        val p = parser.parse(SourceKind.SMS, null, null, plain, now)!!
+        assertEquals("GS25", p.merchant)
+        assertEquals(1_500L, p.amount)
+    }
 }

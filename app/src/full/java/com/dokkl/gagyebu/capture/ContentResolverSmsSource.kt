@@ -72,7 +72,7 @@ class ContentResolverSmsSource @Inject constructor(
                     if (date in 1 until SECONDS_LIMIT) date *= 1000 // 초 단위로 저장된 경우
                     if (date !in fromMillis..toMillis) continue
                     val body = it.getString(bodyIdx)?.takeIf { b -> b.isNotBlank() } ?: continue
-                    result += RawMessage(RcsBody.toPlainText(body), toDateTime(date), isRcs = true)
+                    result += RawMessage(RcsBody.toPlainText(body), toDateTime(date), isRcs = true, original = body)
                 }
             }
         }.onFailure { e -> lastNote = "채팅+ 메시지를 읽지 못했어요: ${e::class.simpleName} ${e.message.orEmpty().take(120)}" }

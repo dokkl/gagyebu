@@ -10,6 +10,8 @@ data class RawMessage(
     val isMms: Boolean = false,
     /** 삼성 메시지의 채팅+(RCS) 저장소에서 읽었는지. 요즘 카드사 승인 알림은 대부분 여기로 온다 */
     val isRcs: Boolean = false,
+    /** 채팅+ 메시지의 가공 전 원본 (형식 확인용. 저장하지 않는다) */
+    val original: String? = null,
 )
 
 /** 문자 저장소를 읽는 쪽. full 빌드에만 실제 구현이 있고, play 빌드는 isAvailable = false */
