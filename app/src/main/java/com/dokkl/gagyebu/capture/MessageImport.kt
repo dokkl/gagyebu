@@ -84,7 +84,15 @@ object ImportAnalyzer {
 
     private val MONEY = Regex("""\d[\d,]*\s*원""")
     private val PAYMENT_HINTS = listOf("승인", "결제", "일시불", "할부", "체크", "출금", "사용")
-    private val NOT_PAYMENT_HINTS = listOf("광고", "인증번호", "결제예정", "청구", "명세서")
+    /**
+     * 결제 승인이 아닌 안내 문자. 금액과 "사용"이 들어 있어도 기록할 결제가 아니다.
+     * - 사용가능잔액 안내(복지카드 등), 통신사 멤버십 할인 내역, 요금제·로밍 안내
+     * - 링크가 붙은 장문 안내 (카드 승인 문자에는 링크가 없다)
+     */
+    private val NOT_PAYMENT_HINTS = listOf(
+        "광고", "인증번호", "결제예정", "청구", "명세서",
+        "사용가능잔액", "멤버십", "할인혜택", "기본제공", "요금제", "http",
+    )
 
     /** 금액과 결제 낱말이 있으면 결제 문자일 가능성이 높다 (광고·명세서 안내는 제외) */
     internal fun looksLikePayment(body: String): Boolean =

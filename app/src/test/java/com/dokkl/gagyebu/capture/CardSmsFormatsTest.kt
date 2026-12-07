@@ -66,4 +66,19 @@ class CardSmsFormatsTest {
         assertEquals(LocalDateTime.of(2026, 11, 20, 7, 8), p.occurredAt)
         assertEquals("홍길동", p.merchant) // 금액 줄은 건너뛴다 (받는 사람 이름이 적힌 은행 문자)
     }
+
+    @Test
+    fun `결제가 아닌 안내 문자는 못 읽은 결제로 보여주지 않는다`() {
+        // 실제로 받은 안내 문자 형식 (이름은 가림)
+        val notices = listOf(
+            "[Web발신]\n신한법인복지카드 홍*동 님의 금월 사용가능잔액 24,624원 입니다.",
+            "[Web발신]\n○ T 멤버십 이용내역 안내\n  ● MGC 성남제일초교점\n  ● 1,700원 이용 (11/21 13:39)\n  ● 할인혜택 340원",
+            "[Web발신]\n[SKT] 베이직플러스의 기본제공 영상/부가통화를 처음 사용하셨습니다. 요금(음성 1.98원/초) 부과",
+            "[Web발신]\n[SKT] <baro 16GB>(59,000원)에 대해 안내드립니다. 문자 무료 사용 https://m.tworld.co.kr",
+        )
+        notices.forEach { body ->
+            assertFalse(body, ImportAnalyzer.looksLikePayment(body))
+            assertEquals(body, null, sms(body))
+        }
+    }
 }
