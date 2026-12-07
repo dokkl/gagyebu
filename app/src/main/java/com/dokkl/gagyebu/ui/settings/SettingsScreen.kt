@@ -1,5 +1,8 @@
 package com.dokkl.gagyebu.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +55,13 @@ fun SettingsScreen(
     val cardMethods by viewModel.cardMethods.collectAsStateWithLifecycle()
     val aiEnabled by viewModel.aiEnabled.collectAsStateWithLifecycle()
     val aiStatus by viewModel.aiStatus.collectAsStateWithLifecycle()
+    val localModelName by viewModel.localModelName.collectAsStateWithLifecycle()
+    val localModelMessage by viewModel.localModelMessage.collectAsStateWithLifecycle()
+    val aiBusy by viewModel.aiBusy.collectAsStateWithLifecycle()
+    var aiTestInput by remember { mutableStateOf("") }
+    val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importLocalModel)
+    }
     var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
     var showDisclosure by remember { mutableStateOf(false) }
     var testInput by remember { mutableStateOf("") }
@@ -127,6 +137,43 @@ fun SettingsScreen(
             )
             if (aiStatus == AiStatus.DOWNLOADABLE) {
                 OutlinedButton(onClick = viewModel::downloadAiModel) { Text("AI 모델 내려받기") }
+            }
+
+            if (viewModel.localModelSupported) {
+                HorizontalDivider()
+                Text("모델 파일 직접 넣기", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Gemini Nano를 지원하지 않는 폰에서도 AI를 쓰는 실험 기능이에요. " +
+                        "Gemma 3 1B 같은 .litertlm 모델 파일(약 500MB)을 폰에 내려받은 뒤 불러오면, 앱 안에서만 돌아요.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    localModelName?.let { "불러온 모델: $it" } ?: "아직 불러온 모델이 없어요.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { modelPicker.launch(arrayOf("*/*")) }, enabled = !aiBusy) {
+                        Text(if (localModelName == null) "모델 파일 불러오기" else "다른 모델로 바꾸기")
+                    }
+                    if (localModelName != null) {
+                        TextButton(onClick = viewModel::deleteLocalModel, enabled = !aiBusy) { Text("삭제") }
+                    }
+                }
+                if (aiStatus == AiStatus.AVAILABLE) {
+                    OutlinedTextField(
+                        value = aiTestInput,
+                        onValueChange = { aiTestInput = it },
+                        label = { Text("AI 테스트: 가맹점 이름") },
+                        placeholder = { Text("(주)우아한형제들") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedButton(
+                        onClick = { viewModel.testAiCategory(aiTestInput) },
+                        enabled = aiTestInput.isNotBlank() && !aiBusy,
+                    ) { Text("카테고리 물어보기") }
+                }
+                localModelMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
 

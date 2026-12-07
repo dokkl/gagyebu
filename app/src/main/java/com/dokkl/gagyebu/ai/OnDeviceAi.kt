@@ -78,5 +78,5 @@ class GeminiNanoAi @Inject constructor() : OnDeviceAi {
 @InstallIn(SingletonComponent::class)
 abstract class AiModule {
     @Binds
-    abstract fun bindOnDeviceAi(impl: GeminiNanoAi): OnDeviceAi
+    abstract fun bindOnDeviceAi(impl: CompositeAi): OnDeviceAi
 }

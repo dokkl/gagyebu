@@ -2,7 +2,12 @@ package com.dokkl.gagyebu.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.net.Uri
+import com.dokkl.gagyebu.ai.AiCategoryPrompt
 import com.dokkl.gagyebu.ai.AiStatus
+import com.dokkl.gagyebu.ai.LocalModel
+import com.dokkl.gagyebu.ai.LocalModelImporter
+import com.dokkl.gagyebu.data.repository.LedgerRepository
 import com.dokkl.gagyebu.ai.OnDeviceAi
 import kotlinx.coroutines.launch
 import com.dokkl.gagyebu.capture.AppSettings
@@ -25,7 +30,73 @@ class SettingsViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val parser: PaymentParser,
     private val ai: OnDeviceAi,
+    private val localModel: LocalModel,
+    private val importer: LocalModelImporter,
+    private val repository: LedgerRepository,
 ) : ViewModel() {
+
+    /** 모델 파일을 직접 불러와 쓰는 기능이 이 빌드에 있는지 (full 빌드만) */
+    val localModelSupported: Boolean = localModel.isSupported
+
+    private val _localModelName = MutableStateFlow(localModel.modelName())
+    val localModelName: StateFlow<String?> = _localModelName.asStateFlow()
+
+    /** 모델 불러오기·AI 테스트의 진행 상황이나 결과 문구 */
+    private val _localModelMessage = MutableStateFlow<String?>(null)
+    val localModelMessage: StateFlow<String?> = _localModelMessage.asStateFlow()
+
+    private val _aiBusy = MutableStateFlow(false)
+    val aiBusy: StateFlow<Boolean> = _aiBusy.asStateFlow()
+
+    fun importLocalModel(uri: Uri) {
+        if (_aiBusy.value) return
+        _aiBusy.value = true
+        viewModelScope.launch {
+            var lastShown = 0L
+            val result = importer.import(uri) { copied, total ->
+                if (copied - lastShown >= PROGRESS_STEP) {
+                    lastShown = copied
+                    _localModelMessage.value =
+                        "복사하고 있어요… ${copied / MB}MB" + if (total > 0) " / ${total / MB}MB" else ""
+                }
+            }
+            _localModelMessage.value = when (result) {
+                is LocalModelImporter.Result.Done -> "모델을 불러왔어요. 아래에서 테스트해 보세요."
+                is LocalModelImporter.Result.Failed -> result.reason
+            }
+            _localModelName.value = localModel.modelName()
+            _aiStatus.value = ai.status()
+            _aiBusy.value = false
+        }
+    }
+
+    fun deleteLocalModel() {
+        localModel.delete()
+        _localModelName.value = null
+        _localModelMessage.value = "모델을 지웠어요."
+        refreshAiStatus()
+    }
+
+    /** 가맹점 이름으로 카테고리 추천을 시험해 본다. 걸린 시간과 모델의 답을 그대로 보여 준다 (저장하지 않음) */
+    fun testAiCategory(merchant: String) {
+        if (merchant.isBlank() || _aiBusy.value) return
+        _aiBusy.value = true
+        _localModelMessage.value = "AI가 생각하고 있어요… (처음에는 모델을 여느라 더 걸려요)"
+        viewModelScope.launch {
+            val categories = repository.categoryNamesForSuggestion(TransactionType.EXPENSE)
+            val started = System.currentTimeMillis()
+            val answer = ai.generate(AiCategoryPrompt.build(merchant.trim(), categories))
+            val seconds = (System.currentTimeMillis() - started) / 1000.0
+            val picked = AiCategoryPrompt.parse(answer, categories)
+            _localModelMessage.value = buildString {
+                append("추천: ${picked ?: "(못 고름)"}\n")
+                append("모델의 답: ${answer?.trim()?.take(80) ?: "(답 없음: 모델을 열지 못했거나 시간이 초과됐어요)"}\n")
+                append("걸린 시간: ${"%.1f".format(seconds)}초")
+            }
+            _aiBusy.value = false
+        }
+    }
+
 
     val aiEnabled: StateFlow<Boolean> = appSettings.aiEnabled
 
@@ -62,6 +133,11 @@ class SettingsViewModel @Inject constructor(
     val cardMethods: StateFlow<Map<String, PaymentMethod>> = appSettings.cardMethods
 
     fun setCardMethod(cardKey: String, method: PaymentMethod?) = appSettings.setCardMethod(cardKey, method)
+
+    private companion object {
+        const val MB = 1024 * 1024L
+        const val PROGRESS_STEP = 20 * MB
+    }
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()

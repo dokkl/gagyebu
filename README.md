@@ -106,6 +106,7 @@
 - **처음 보는 알림 읽기** (`AiPaymentPrompt`): 규칙 파서가 못 읽었지만 금액과 결제 낱말이 있는 알림만 묻습니다. 모델이 숫자를 지어낼 수 있으므로 **금액과 가맹점이 알림 글자에 실제로 있을 때만** 받아들입니다. 시각은 알림 수신 시각을 씁니다. 실시간 알림에만 적용합니다(지난 문자 가져오기는 대상 아님).
 - AI 가 도운 내역은 `transactions.aiAssist`(v8)에 표시되어 확인 대기함에 ✨ 안내가 붙습니다. 사용자가 확정해야 기록되고, 확정한 카테고리만 학습 규칙이 됩니다.
 - **인터넷 권한**: ML Kit 이 사용 통계 전송용으로 `INTERNET`·`ACCESS_NETWORK_STATE` 를 끼워 넣어서 `AndroidManifest.xml` 에서 `tools:node="remove"` 로 뺍니다. 추론은 AICore 시스템 서비스 연결(`BIND_SERVICE`)로 하므로 인터넷이 필요 없습니다. 라이브러리를 올리면 병합 매니페스트를 다시 확인하세요.
+- **모델 파일 직접 넣기 (full 빌드만, 실험)**: Gemini Nano 를 지원하지 않는 기기(예: 갤럭시 S23)를 위해 [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 실행기를 넣었습니다. 설정 탭에서 `.litertlm` 모델 파일(예: Gemma 3 1B, 약 500MB)을 고르면 앱 전용 저장공간으로 복사하고(`LocalModelImporter`), 그 뒤로는 그 모델이 Gemini Nano 대신 답합니다(`CompositeAi`). 추론은 앱 프로세스 안에서 돌고 인터넷을 쓰지 않습니다. 설정의 "카테고리 물어보기"로 답과 걸린 시간을 바로 볼 수 있습니다. 실행기가 딸려 들여오는 포그라운드 서비스·WorkManager 권한은 `src/full/AndroidManifest.xml` 에서 뺍니다. play 빌드에는 실행기가 들어가지 않습니다(`NoLocalModel`).
 - 실제 모델 호출은 지원 기기에서만 확인할 수 있습니다. 단위 테스트는 프롬프트·답 검증(`AiPromptTest`)과 호출 조건(`AiAssistTest`, 가짜 모델)을 검증합니다.
 
 ### 저금이 리포트 (통계 탭, 지출)
