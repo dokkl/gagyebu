@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.capture.Institutions
 import com.dokkl.gagyebu.capture.NotificationAccess
 import com.dokkl.gagyebu.domain.ThemeMode
+import com.dokkl.gagyebu.ui.components.CardMethodRow
 
 @Composable
 fun SettingsScreen(
@@ -47,6 +48,7 @@ fun SettingsScreen(
     val testResult by viewModel.testResult.collectAsStateWithLifecycle()
     val splitInstallments by viewModel.splitInstallments.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val cardMethods by viewModel.cardMethods.collectAsStateWithLifecycle()
     var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
     var showDisclosure by remember { mutableStateOf(false) }
     var testInput by remember { mutableStateOf("") }
@@ -89,6 +91,25 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedButton(onClick = onImport) { Text("가져오기") }
+        }
+
+        SectionCard("내 카드") {
+            Text(
+                "카드별로 신용카드인지 체크카드인지 정해 두면 결제 문구에 표시가 없어도 그대로 기록해요. " +
+                    "카드는 '지난 문자 가져오기' 결과에서 등록할 수 있어요.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (cardMethods.isEmpty()) {
+                Text("아직 등록한 카드가 없어요.", style = MaterialTheme.typography.bodySmall)
+            }
+            cardMethods.toSortedMap().forEach { (key, method) ->
+                CardMethodRow(
+                    label = key,
+                    selected = method,
+                    onSelect = { viewModel.setCardMethod(key, it) },
+                    onClear = { viewModel.setCardMethod(key, null) },
+                )
+            }
         }
 
         SectionCard("카테고리") {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,23 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         _dismissedDuplicates.value = next
     }
 
+    private val _cardMethods = MutableStateFlow(
+        prefs.getStringSet(KEY_CARD_METHODS, emptySet())!!.mapNotNull { entry ->
+            val key = entry.substringBeforeLast('=')
+            PaymentMethod.entries.firstOrNull { it.name == entry.substringAfterLast('=') }?.let { key to it }
+        }.toMap(),
+    )
+
+    /** 내 카드: "신한카드 0123" → 결제수단. 문구에 신용·체크 표시가 없는 카드를 사용자가 직접 정한다 */
+    val cardMethods: StateFlow<Map<String, PaymentMethod>> = _cardMethods.asStateFlow()
+
+    /** [method] 가 null 이면 등록을 지운다 (다시 자동 추정) */
+    fun setCardMethod(cardKey: String, method: PaymentMethod?) {
+        val next = if (method == null) _cardMethods.value - cardKey else _cardMethods.value + (cardKey to method)
+        prefs.edit().putStringSet(KEY_CARD_METHODS, next.map { (k, v) -> "$k=${v.name}" }.toSet()).apply()
+        _cardMethods.value = next
+    }
+
     fun setCaptureEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_CAPTURE_ENABLED, value).apply()
         _captureEnabled.value = value
@@ -64,6 +82,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         const val KEY_CAPTURE_ENABLED = "enabled"
         const val KEY_SPLIT_INSTALLMENTS = "split_installments"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_CARD_METHODS = "card_methods"
         const val KEY_DISMISSED_DUPLICATES = "dismissed_duplicates"
     }
 }

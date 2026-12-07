@@ -92,7 +92,7 @@ class CaptureProcessor @Inject constructor(
         foreignCurrency = foreign?.currency,
         foreignAmount = foreign?.amount?.toPlainString(),
         installmentMonths = installmentMonths,
-        paymentMethod = paymentMethod,
+        paymentMethod = resolveMethod(settings.cardMethods.value),
     )
 
     private companion object {

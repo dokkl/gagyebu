@@ -2,7 +2,9 @@ package com.dokkl.gagyebu.ui.importer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.CaptureProcessor
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.capture.CaptureResult
 import com.dokkl.gagyebu.capture.ImportAnalyzer
 import com.dokkl.gagyebu.capture.MessageSplitter
@@ -59,6 +61,7 @@ class ImportViewModel @Inject constructor(
     private val smsSource: SmsSource,
     private val parser: PaymentParser,
     private val processor: CaptureProcessor,
+    private val settings: AppSettings,
     sharedTextHolder: SharedTextHolder,
 ) : ViewModel() {
 
@@ -67,6 +70,11 @@ class ImportViewModel @Inject constructor(
         ImportUiState(smsAvailable = smsSource.isAvailable, smsPermission = smsSource.permission),
     )
     val uiState: StateFlow<ImportUiState> = _uiState.asStateFlow()
+
+    /** 내 카드에 등록한 결제수단 */
+    val cardMethods: StateFlow<Map<String, PaymentMethod>> = settings.cardMethods
+
+    fun setCardMethod(cardKey: String, method: PaymentMethod) = settings.setCardMethod(cardKey, method)
 
     init {
         // 문자 앱에서 공유로 들어오면 바로 분석한다 (화면이 열려 있는 동안 또 공유해도 받는다)

@@ -26,7 +26,16 @@ data class ParsedPayment(
     /** 할부 개월 수 (2 이상). 일시불이면 null */
     val installmentMonths: Int? = null,
     val paymentMethod: PaymentMethod? = null,
+    /** 카드 구분 번호 표기 (예: "0123", "0*5*"). 문구에 없으면 null */
+    val cardId: String? = null,
 ) {
+    /** "내 카드"에 등록할 때 쓰는 키. 카드 번호 표기가 없으면 null */
+    val cardKey: String? get() = cardId?.let { CardIdExtractor.key(institution, it) }
+
+    /** 기록할 결제수단: "내 카드"에 등록한 카드면 사용자가 정한 것이 문구에서 추정한 것보다 우선한다 */
+    fun resolveMethod(cardMethods: Map<String, PaymentMethod>): PaymentMethod? =
+        cardKey?.let { cardMethods[it] } ?: paymentMethod
+
     fun occurredAtMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
         occurredAt.atZone(zone).toInstant().toEpochMilli()
 

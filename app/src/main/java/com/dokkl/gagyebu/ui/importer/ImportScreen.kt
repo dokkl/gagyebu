@@ -56,6 +56,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import com.dokkl.gagyebu.capture.ParsedPayment
 import com.dokkl.gagyebu.capture.RawMessage
+import com.dokkl.gagyebu.domain.PaymentMethod
+import com.dokkl.gagyebu.ui.components.CardMethodRow
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
 import com.dokkl.gagyebu.ui.theme.IncomeColor
@@ -77,6 +79,7 @@ fun ImportScreen(
     viewModel: ImportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val cardMethods by viewModel.cardMethods.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSmsDisclosure by remember { mutableStateOf(false) }
 
@@ -116,7 +119,10 @@ fun ImportScreen(
             }
 
             state.preview?.let { preview ->
-                PreviewCard(preview, working = state.working, onSave = viewModel::saveAll)
+                PreviewCard(
+                    preview, working = state.working, onSave = viewModel::saveAll,
+                    cardMethods = cardMethods, onCardMethod = viewModel::setCardMethod,
+                )
             }
 
             if (state.smsAvailable) {
@@ -197,7 +203,13 @@ fun ImportScreen(
 }
 
 @Composable
-private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> Unit) {
+private fun PreviewCard(
+    preview: ImportPreview,
+    working: Boolean,
+    onSave: () -> Unit,
+    cardMethods: Map<String, PaymentMethod>,
+    onCardMethod: (String, PaymentMethod) -> Unit,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -223,7 +235,8 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
                 )
                 return@Column
             }
-            preview.payments.take(PREVIEW_LIMIT).forEach { PaymentLine(it) }
+            CardsSection(preview.payments, cardMethods, onCardMethod)
+            preview.payments.take(PREVIEW_LIMIT).forEach { p -> PaymentLine(p, p.resolveMethod(cardMethods)) }
             if (preview.payments.size > PREVIEW_LIMIT) {
                 Text("외 ${preview.payments.size - PREVIEW_LIMIT}건", style = MaterialTheme.typography.bodySmall)
             }
@@ -235,6 +248,47 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
             )
             Button(onClick = onSave, enabled = !working, modifier = Modifier.fillMaxWidth()) {
                 Text("확인 대기함에 ${preview.payments.size}건 넣기")
+            }
+        }
+    }
+}
+
+private fun PaymentMethod.shortLabel(): String = when (this) {
+    PaymentMethod.CREDIT_CARD -> "신용"
+    PaymentMethod.CHECK_CARD -> "체크"
+    else -> label
+}
+
+/**
+ * 찾은 결제에 나온 카드 목록. 문구에 신용·체크 표시가 없는 카드는 추정이라, 여기서 한 번 정해 두면
+ * 이번 가져오기와 앞으로의 자동 인식에 모두 적용된다.
+ */
+@Composable
+private fun CardsSection(
+    payments: List<ParsedPayment>,
+    cardMethods: Map<String, PaymentMethod>,
+    onCardMethod: (String, PaymentMethod) -> Unit,
+) {
+    // 카드별로 문구에서 추정한 결제수단 (가장 많이 나온 것)
+    val cards = payments.filter { it.cardKey != null }
+        .groupBy { it.cardKey!! }
+        .mapValues { (_, list) -> list.mapNotNull { it.paymentMethod }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
+        .toSortedMap()
+    if (cards.isEmpty()) return
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("내 카드 💳", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "신용카드인지 체크카드인지 확인해 주세요. 한 번 정하면 앞으로도 그대로 기록해요.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            cards.forEach { (key, guessed) ->
+                CardMethodRow(
+                    label = key + if (key in cardMethods) "" else " (추정)",
+                    selected = cardMethods[key] ?: guessed,
+                    onSelect = { onCardMethod(key, it) },
+                )
             }
         }
     }
@@ -290,7 +344,7 @@ private fun MissedSection(missed: List<RawMessage>) {
 private const val MISSED_LIMIT = 20
 
 @Composable
-private fun PaymentLine(p: ParsedPayment) {
+private fun PaymentLine(p: ParsedPayment, method: PaymentMethod?) {
     val isIncome = p.type == TransactionType.INCOME
     // 눌러서 원문을 펼쳐 볼 수 있다 (잘못 읽은 건을 확인·제보하기 위해)
     var expanded by remember { mutableStateOf(false) }
@@ -300,7 +354,7 @@ private fun PaymentLine(p: ParsedPayment) {
     ) {
         Text(p.occurredAt.format(timeFormatter), style = MaterialTheme.typography.bodySmall)
         Text(
-            listOfNotNull(p.merchant ?: p.institution, "취소".takeIf { p.isCancellation }).joinToString(" · "),
+            listOfNotNull(p.merchant ?: p.institution, method?.shortLabel(), "취소".takeIf { p.isCancellation }).joinToString(" · "),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

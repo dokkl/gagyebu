@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.PaymentParser
 import com.dokkl.gagyebu.capture.SourceKind
+import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.ThemeMode
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.util.formatWon
@@ -24,6 +25,9 @@ class SettingsViewModel @Inject constructor(
     val captureEnabled: StateFlow<Boolean> = appSettings.captureEnabled
     val splitInstallments: StateFlow<Boolean> = appSettings.splitInstallments
     val themeMode: StateFlow<ThemeMode> = appSettings.themeMode
+    val cardMethods: StateFlow<Map<String, PaymentMethod>> = appSettings.cardMethods
+
+    fun setCardMethod(cardKey: String, method: PaymentMethod?) = appSettings.setCardMethod(cardKey, method)
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()

@@ -72,6 +72,7 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             foreign = foreign,
             installmentMonths = installmentMonths,
             paymentMethod = PaymentMethodDetector.detect(institution, body, installmentMonths),
+            cardId = CardIdExtractor.extract(body),
         )
     }
 
