@@ -61,7 +61,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         return ParsedPayment(
             type = type,
             amount = amount,
-            merchant = timeMatch?.let { extractMerchant(body.substring(it.range.last + 1)) }
+            // "사용처 한국공항공사김포"처럼 항목 이름이 붙은 형식(RCS 카드 메시지)이 가장 정확하다
+            merchant = labeledMerchant(body)
+                ?: timeMatch?.let { extractMerchant(body.substring(it.range.last + 1)) }
                 ?: merchantWithoutTime(kind, body),
             occurredAt = timeMatch?.let { toDateTime(it, postedAt) } ?: postedAt,
             isCancellation = isCancellation,
@@ -72,6 +74,16 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             paymentMethod = PaymentMethodDetector.detect(institution, body, installmentMonths),
         )
     }
+
+    /**
+     * 항목 이름이 붙은 형식에서 가맹점을 찾는다. 여러 줄("사용처\n스타벅스")과 한 줄("사용처 스타벅스 거래시간 …") 모두.
+     * 하나카드 등의 RCS 카드 메시지: 승인 / 금액 45,000원 / 카드 하나0*5* / 사용처 한국공항공사김포 / 거래시간 12/02 23:02
+     */
+    private fun labeledMerchant(body: String): String? =
+        MERCHANT_LABEL.find(body)?.groupValues?.get(1)?.let { value ->
+            val cut = NEXT_LABEL.find(value)?.range?.first ?: value.length
+            value.substring(0, cut).trim().trim(':', '.', ',', '-', '|').trim().take(30).ifEmpty { null }
+        }
 
     /** 시각 바로 뒤의 첫 줄을 가맹점으로 본다. "스타벅스강남 누적523,000원" → "스타벅스강남" */
     private fun extractMerchant(afterTime: String): String? =
@@ -145,6 +157,11 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         )
 
         private const val MERCHANT_LOOKAHEAD_LINES = 3
+
+        private val MERCHANT_LABEL = Regex("""(?:사용처|가맹점명?|이용처|이용가맹점)\s*[:：]?\s*\n?\s*([^\n]+)""")
+
+        /** 한 줄 형식에서 가맹점 값 뒤에 이어지는 다음 항목 */
+        private val NEXT_LABEL = Regex("""\s(?:거래시간|거래일시|이용일시|승인일시|누적|금액|승인금액|카드|손님명|고객명|거래종류|거래구분|승인번호|이용내역)""")
         private val NOT_MERCHANT_LINE = Regex("""^(?:승인|출금|입금|일시불|체크|결제|취소|이체|사용|원|[\d,\s()]|:)+$""")
 
         private val MERCHANT_STOP_WORDS = listOf("누적", "잔액", "사용가능", "일시불", "할부")

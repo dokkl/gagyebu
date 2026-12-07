@@ -81,4 +81,46 @@ class CardSmsFormatsTest {
             assertEquals(body, null, sms(body))
         }
     }
+
+    /** 하나카드 RCS 카드 메시지를 복사하거나 알림으로 받은 형식 (이름은 가림) */
+    private val hanaRcsLines = "승인\n금액\n45,000원\n카드\n하나0*5*\n손님명\n홍*동\n거래종류\n신용\n거래구분\n일시불\n" +
+        "사용처\n한국공항공사김포\n거래시간\n12/02 23:02\n누적금액\n2,620,501원\n이용내역확인"
+
+    @Test
+    fun `하나카드 RCS 메시지 - 항목마다 줄바꿈`() {
+        val p = sms(hanaRcsLines)!!
+        assertEquals("하나카드", p.institution)
+        assertEquals(45_000L, p.amount)
+        assertEquals("한국공항공사김포", p.merchant)
+        assertEquals(LocalDateTime.of(2026, 12, 2, 23, 2), p.occurredAt)
+        assertEquals(PaymentMethod.CREDIT_CARD, p.paymentMethod)
+    }
+
+    @Test
+    fun `하나카드 RCS 메시지 - 항목과 값이 한 줄`() {
+        val text = "[Web발신]\n승인\n금액 45,000원\n카드 하나0*5*\n손님명 홍*동\n거래종류 체크\n거래구분 일시불\n" +
+            "사용처 한국공항공사김포\n거래시간 12/02 23:02\n누적금액 2,620,501원"
+        val p = sms(text)!!
+        assertEquals("하나카드", p.institution)
+        assertEquals("한국공항공사김포", p.merchant)
+        assertEquals(PaymentMethod.CHECK_CARD, p.paymentMethod)
+    }
+
+    @Test
+    fun `하나카드 RCS 메시지 - 알림처럼 한 줄로 이어진 경우`() {
+        val text = "승인 금액 3,500원 카드 하나0*5* 손님명 홍*동 거래종류 신용 거래구분 일시불 사용처 메가커피 판교점 거래시간 12/04 08:41 누적금액 2,624,001원"
+        val p = sms(text)!!
+        assertEquals(3_500L, p.amount)
+        assertEquals("메가커피 판교점", p.merchant)
+        assertEquals("하나카드", p.institution)
+    }
+
+    @Test
+    fun `RCS 카드 메시지 여러 건을 이어 붙여도 나눈다`() {
+        val pasted = hanaRcsLines + "\n" + hanaRcsLines.replace("45,000원", "3,500원").replace("12/02 23:02", "12/04 08:41")
+        val messages = MessageSplitter.split(pasted)
+        assertEquals(2, messages.size)
+        val payments = ImportAnalyzer.analyze(parser, messages.map { RawMessage(it) }, now)
+        assertEquals(listOf(45_000L, 3_500L), payments.map { it.amount })
+    }
 }

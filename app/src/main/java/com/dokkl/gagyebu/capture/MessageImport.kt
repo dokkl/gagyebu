@@ -44,12 +44,16 @@ object MessageSplitter {
                 line.isEmpty() -> flush()
                 line.startsWith("[Web발신]") -> { flush(); current += line }
                 isInstitutionHeader(line) && hasContent -> { flush(); current += line }
+                // RCS 카드 메시지는 "승인" 한 줄로 시작한다 (여러 건을 이어 붙여 복사한 경우)
+                line in RCS_HEADERS && hasContent -> { flush(); current += line }
                 else -> current += line
             }
         }
         flush()
         return messages.map { it.joinToString("\n") }
     }
+
+    private val RCS_HEADERS = setOf("승인", "승인취소", "취소")
 
     private fun isInstitutionHeader(line: String): Boolean =
         line.startsWith("[") && line.contains("]") && Institutions.find(line.substringBefore("]")) != null
