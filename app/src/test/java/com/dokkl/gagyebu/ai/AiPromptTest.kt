@@ -25,7 +25,19 @@ class AiPromptTest {
     fun `카테고리 - 프롬프트에 가맹점과 목록이 들어간다`() {
         val prompt = AiCategoryPrompt.build("(주)비바리퍼블리카", categories)
         assertTrue(prompt.contains("(주)비바리퍼블리카"))
-        assertTrue(prompt.contains("식비, 카페·간식, 교통, 쇼핑, 생활·마트"))
+        assertTrue(prompt.contains("1. 식비 (식당"))
+        assertTrue(prompt.contains("0. 모름"))
+        assertTrue(prompt.contains("가맹점: (주)우아한형제들\n답: 1"))
+    }
+
+    @Test
+    fun `카테고리 - 번호나 이름 토막으로 답해도 받아들인다`() {
+        assertEquals(categories[0], AiCategoryPrompt.parse("1", categories))
+        assertEquals(categories[2], AiCategoryPrompt.parse("답: 3", categories))
+        assertEquals(categories[1], AiCategoryPrompt.parse("2. 카페·간식", categories))
+        assertEquals("카페·간식", AiCategoryPrompt.parse("카페", categories))
+        assertNull(AiCategoryPrompt.parse("0", categories))
+        assertNull(AiCategoryPrompt.parse("99", categories))
     }
 
     private val text = "토스뱅크 체크카드\nGS25 역삼점 3,200원 썼어요. 잔액 1,250,000원"
