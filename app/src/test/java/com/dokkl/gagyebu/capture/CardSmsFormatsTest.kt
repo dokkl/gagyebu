@@ -59,4 +59,11 @@ class CardSmsFormatsTest {
         assertFalse(ImportAnalyzer.looksLikePayment("12월 카드 청구금액 500,000원 결제예정"))
         assertFalse(ImportAnalyzer.looksLikePayment("오늘 저녁 뭐 먹을래?"))
     }
+
+    @Test
+    fun `초가 붙은 시각은 가맹점으로 읽지 않는다`() {
+        val p = sms("[신한은행] 11/20 07:08:52\n출금 3,250,000원\n홍길동")!!
+        assertEquals(LocalDateTime.of(2026, 11, 20, 7, 8), p.occurredAt)
+        assertEquals("홍길동", p.merchant) // 금액 줄은 건너뛴다 (받는 사람 이름이 적힌 은행 문자)
+    }
 }

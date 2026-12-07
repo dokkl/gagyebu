@@ -74,14 +74,19 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
     }
 
     /** 시각 바로 뒤의 첫 줄을 가맹점으로 본다. "스타벅스강남 누적523,000원" → "스타벅스강남" */
-    private fun extractMerchant(afterTime: String): String? {
-        var line = afterTime.trimStart().lineSequence().firstOrNull() ?: return null
-        MERCHANT_STOP_WORDS.forEach { stop ->
-            val idx = line.indexOf(stop)
-            if (idx >= 0) line = line.substring(0, idx)
-        }
-        return line.trim().trim('.', ',', '-', '|', '/').trim().take(30).ifEmpty { null }
-    }
+    private fun extractMerchant(afterTime: String): String? =
+        afterTime.trimStart().lineSequence()
+            .take(MERCHANT_LOOKAHEAD_LINES)
+            .map { raw ->
+                var line = raw
+                MERCHANT_STOP_WORDS.forEach { stop ->
+                    val idx = line.indexOf(stop)
+                    if (idx >= 0) line = line.substring(0, idx)
+                }
+                line.trim().trim('.', ',', '-', '|', '/').trim().take(30)
+            }
+            // "출금 3,250,000원"처럼 거래 종류·금액뿐인 줄은 가맹점이 아니다
+            .firstOrNull { it.isNotEmpty() && !NOT_MERCHANT_LINE.matches(it) }
 
     /**
      * 시각이 없는 앱 푸시용. 카드 앱 푸시는 보통 시각 없이 짧게 온다.
@@ -117,7 +122,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
     }
 
     companion object {
-        private val DATE_TIME = Regex("""(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}):(\d{2})""")
+        /** MM/DD HH:mm, 초가 붙은 형식(07:08:52)도 초까지 시각으로 먹는다 (안 그러면 ":52"가 가맹점이 된다) */
+        private val DATE_TIME = Regex("""(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}):(\d{2})(?::\d{2})?""")
 
         private val PAYMENT_KEYWORDS = listOf("승인", "결제", "사용", "출금", "입금", "취소", "이체")
 
@@ -137,6 +143,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             // 금융 앱의 홍보·혜택 푸시 ("결제하면 1,000원 캐시백")
             "캐시백", "이벤트", "혜택", "쿠폰", "받아가세요", "하면 ",
         )
+
+        private const val MERCHANT_LOOKAHEAD_LINES = 3
+        private val NOT_MERCHANT_LINE = Regex("""^(?:승인|출금|입금|일시불|체크|결제|취소|이체|사용|원|[\d,\s()]|:)+$""")
 
         private val MERCHANT_STOP_WORDS = listOf("누적", "잔액", "사용가능", "일시불", "할부")
     }

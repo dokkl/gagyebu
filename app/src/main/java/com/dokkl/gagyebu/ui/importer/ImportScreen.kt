@@ -49,6 +49,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -280,7 +281,12 @@ private const val MISSED_LIMIT = 20
 @Composable
 private fun PaymentLine(p: ParsedPayment) {
     val isIncome = p.type == TransactionType.INCOME
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // 눌러서 원문을 펼쳐 볼 수 있다 (잘못 읽은 건을 확인·제보하기 위해)
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "원문 보기") { expanded = !expanded },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(p.occurredAt.format(timeFormatter), style = MaterialTheme.typography.bodySmall)
         Text(
             listOfNotNull(p.merchant ?: p.institution, "취소".takeIf { p.isCancellation }).joinToString(" · "),
@@ -295,6 +301,16 @@ private fun PaymentLine(p: ParsedPayment) {
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             color = if (isIncome) IncomeColor else ExpenseColor,
+        )
+    }
+    if (expanded) {
+        Text(
+            p.rawText.trim(),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                .padding(8.dp),
         )
     }
 }
