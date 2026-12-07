@@ -18,6 +18,7 @@ import com.dokkl.gagyebu.domain.MonthTotal
 import com.dokkl.gagyebu.domain.TransactionSource
 import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
+import com.dokkl.gagyebu.domain.insight.InsightTx
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -42,6 +43,26 @@ class LedgerRepository @Inject constructor(
         transactionDao.observeConfirmedByCategory(categoryId, month.atDay(1), month.atEndOfMonth())
 
     fun observeCategory(id: Long): Flow<CategoryEntity?> = categoryDao.observeById(id)
+
+    /** 저금이 리포트용 확정 지출 (취소 제외) */
+    fun observeExpensesForInsights(start: LocalDate, end: LocalDate): Flow<List<InsightTx>> =
+        transactionDao.observeConfirmed(start, end).map { rows ->
+            rows.filter { it.transaction.type == TransactionType.EXPENSE && !it.transaction.isCancellation }
+                .map { (tx, category) ->
+                    InsightTx(
+                        id = tx.id,
+                        date = tx.date,
+                        amount = tx.amount,
+                        merchant = tx.merchant,
+                        categoryId = category.id,
+                        categoryName = category.name,
+                        categoryEmoji = category.emoji,
+                        occurredAt = tx.occurredAt,
+                        createdAt = tx.createdAt,
+                        isInstallment = tx.installmentMonths != null,
+                    )
+                }
+        }
 
     fun observeCategorySums(type: TransactionType, month: YearMonth): Flow<List<CategorySum>> =
         transactionDao.observeCategoryTotals(type, month.atDay(1), month.atEndOfMonth()).map { rows ->

@@ -54,9 +54,11 @@ import java.time.YearMonth
 @Composable
 fun StatsScreen(
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
+    onTransactionClick: (transactionId: Long) -> Unit = {},
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
     val typeLabel = if (state.type == TransactionType.EXPENSE) "지출" else "수입"
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -67,6 +69,13 @@ fun StatsScreen(
                 onSelect = viewModel::onTypeChange,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            // 저금이 리포트는 지출 기준이다
+            if (state.type == TransactionType.EXPENSE) {
+                insights.report?.let { ReportCard(it) }
+                if (insights.duplicates.isNotEmpty()) {
+                    DuplicateCard(insights.duplicates, onOpen = onTransactionClick, onDismiss = viewModel::dismissDuplicate)
+                }
+            }
             if (state.categorySums.isEmpty()) {
                 EmptyState(
                     title = "이 달의 $typeLabel 내역이 없어요",
@@ -87,6 +96,10 @@ fun StatsScreen(
 
         items(state.categorySums, key = { it.categoryId }) { sum ->
             CategoryRow(sum, state.total, onClick = { onCategoryClick(sum.categoryId, state.month) })
+        }
+
+        if (state.type == TransactionType.EXPENSE && insights.recurring.isNotEmpty()) {
+            item { RecurringCard(insights.recurring) }
         }
 
         if (state.methodSums.isNotEmpty()) {

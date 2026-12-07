@@ -89,6 +89,24 @@ abstract class ScreenshotTestBase(private val mode: String, private val withData
             TransactionEntity(type = TransactionType.EXPENSE, amount = 55_000, categoryId = cat("주거·통신"), date = day(3), merchant = "통신요금", paymentMethod = PaymentMethod.BANK),
         )
         confirmed.forEach { transactionDao.insert(it) }
+        // 저금이 리포트용 지난 기록: 지난달 같은 기간 지출, 석 달째 나가는 구독
+        val subscriptionDay = minOf(today.dayOfMonth, 28)
+        (1L..3L).forEach { m ->
+            val month = today.minusMonths(m)
+            transactionDao.insert(
+                TransactionEntity(type = TransactionType.EXPENSE, amount = 13_500, categoryId = cat("문화·여가"), date = month.withDayOfMonth(subscriptionDay), merchant = "넷플릭스", paymentMethod = PaymentMethod.CREDIT_CARD),
+            )
+        }
+        val lastMonth = today.minusMonths(1)
+        listOf(
+            Triple("식비", 88_000L, "동네식당"),
+            Triple("카페·간식", 31_000L, "스타벅스"),
+            Triple("생활·마트", 120_000L, "이마트"),
+        ).forEach { (category, amount, merchant) ->
+            transactionDao.insert(
+                TransactionEntity(type = TransactionType.EXPENSE, amount = amount, categoryId = cat(category), date = lastMonth.withDayOfMonth(1), merchant = merchant),
+            )
+        }
         transactionDao.insert(
             TransactionEntity(
                 type = TransactionType.EXPENSE, amount = 23_000, categoryId = cat("식비"), date = today,

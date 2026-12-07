@@ -34,6 +34,17 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
     /** 화면 테마. 기본은 기기 설정을 따른다. */
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _dismissedDuplicates = MutableStateFlow(prefs.getStringSet(KEY_DISMISSED_DUPLICATES, emptySet())!!.toSet())
+
+    /** "두 번 결제됐나요?"에서 "괜찮아요"를 누른 내역 쌍 (DuplicateSuspect.key) */
+    val dismissedDuplicates: StateFlow<Set<String>> = _dismissedDuplicates.asStateFlow()
+
+    fun dismissDuplicate(key: String) {
+        val next = _dismissedDuplicates.value + key
+        prefs.edit().putStringSet(KEY_DISMISSED_DUPLICATES, next).apply()
+        _dismissedDuplicates.value = next
+    }
+
     fun setCaptureEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_CAPTURE_ENABLED, value).apply()
         _captureEnabled.value = value
@@ -53,6 +64,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         const val KEY_CAPTURE_ENABLED = "enabled"
         const val KEY_SPLIT_INSTALLMENTS = "split_installments"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_DISMISSED_DUPLICATES = "dismissed_duplicates"
     }
 }
 

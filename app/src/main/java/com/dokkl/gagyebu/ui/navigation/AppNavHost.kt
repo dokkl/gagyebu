@@ -117,6 +117,7 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
             composable(Routes.STATS) {
                 StatsScreen(
                     onCategoryClick = { categoryId, month -> navController.navigate(Routes.category(categoryId, month)) },
+                    onTransactionClick = { id -> navController.navigate(Routes.entry(id)) },
                 )
             }
             composable(
