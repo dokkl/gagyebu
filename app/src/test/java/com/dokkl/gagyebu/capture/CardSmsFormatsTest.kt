@@ -123,4 +123,22 @@ class CardSmsFormatsTest {
         val payments = ImportAnalyzer.analyze(parser, messages.map { RawMessage(it) }, now)
         assertEquals(listOf(45_000L, 3_500L), payments.map { it.amount })
     }
+
+    @Test
+    fun `신한 복지카드 RCS 메시지`() {
+        val text = "알림\n신한복지(0123)승인 홍*동\n2,500원 12/04 14:37\n주식회사 굿플레이스\n잔액19,624원"
+        val p = sms(text)!!
+        assertEquals("신한카드", p.institution)
+        assertEquals(2_500L, p.amount)
+        assertEquals("주식회사 굿플레이스", p.merchant)
+        assertEquals(LocalDateTime.of(2026, 12, 4, 14, 37), p.occurredAt)
+    }
+
+    @Test
+    fun `신한 RCS 메시지 여러 건 붙여넣기`() {
+        val one = "알림\n신한복지(0123)승인 홍*동\n2,500원 12/04 14:37\n주식회사 굿플레이스\n잔액19,624원"
+        val two = "알림\n신한복지(0123)승인 홍*동\n4,500원 12/04 08:10\n메가커피\n잔액22,124원"
+        val messages = MessageSplitter.split("$one\n$two")
+        assertEquals(2, messages.size)
+    }
 }

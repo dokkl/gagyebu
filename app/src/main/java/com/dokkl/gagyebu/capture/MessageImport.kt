@@ -53,7 +53,8 @@ object MessageSplitter {
         return messages.map { it.joinToString("\n") }
     }
 
-    private val RCS_HEADERS = setOf("승인", "승인취소", "취소")
+    /** RCS 메시지 맨 위 제목 줄 (하나카드 "승인", 신한카드 "알림") */
+    private val RCS_HEADERS = setOf("승인", "승인취소", "취소", "알림")
 
     private fun isInstitutionHeader(line: String): Boolean =
         line.startsWith("[") && line.contains("]") && Institutions.find(line.substringBefore("]")) != null
