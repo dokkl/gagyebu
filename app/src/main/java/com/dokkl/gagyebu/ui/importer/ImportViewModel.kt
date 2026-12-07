@@ -31,6 +31,8 @@ data class ImportPreview(
     val payments: List<ParsedPayment>,
     /** 결제처럼 보이지만 인식하지 못한 문자 (화면에만 보여 주고 저장하지 않는다) */
     val missed: List<RawMessage> = emptyList(),
+    /** 읽지 못한 저장소가 있을 때의 안내 */
+    val note: String? = null,
 )
 
 data class ImportResult(val saved: Int, val duplicates: Int, val cancellationsApplied: Int)
@@ -99,9 +101,11 @@ class ImportViewModel @Inject constructor(
         val toMillis = s.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
         run(
             scannedLabel = { messages ->
-                // 장문이 0건이면 장문 저장소를 못 읽고 있다는 단서가 된다
-                "문자 ${"%,d".format(messages.size)}건(장문 ${"%,d".format(messages.count { it.isMms })}건)"
+                // 종류별 건수: 채팅+가 0건이면 카드사 RCS 메시지를 못 읽고 있다는 단서가 된다
+                "문자 ${"%,d".format(messages.size)}건(장문 ${"%,d".format(messages.count { it.isMms })}건, " +
+                    "채팅+ ${"%,d".format(messages.count { it.isRcs })}건)"
             },
+            note = { smsSource.lastNote },
         ) { smsSource.read(fromMillis, toMillis) }
     }
 
@@ -114,13 +118,17 @@ class ImportViewModel @Inject constructor(
         }
     }
 
-    private fun run(scannedLabel: (List<RawMessage>) -> String, load: suspend () -> List<RawMessage>) {
+    private fun run(
+        scannedLabel: (List<RawMessage>) -> String,
+        note: () -> String? = { null },
+        load: suspend () -> List<RawMessage>,
+    ) {
         _uiState.update { it.copy(working = true, preview = null, result = null) }
         viewModelScope.launch {
             val outcome = runCatching {
                 val messages = load()
                 val analysis = ImportAnalyzer.analyzeWithMisses(parser, messages, LocalDateTime.now())
-                ImportPreview(scannedLabel(messages), analysis.payments, analysis.missed)
+                ImportPreview(scannedLabel(messages), analysis.payments, analysis.missed, note())
             }
             _uiState.update {
                 outcome.fold(

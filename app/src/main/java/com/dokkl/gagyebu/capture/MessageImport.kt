@@ -8,6 +8,8 @@ data class RawMessage(
     val receivedAt: LocalDateTime? = null,
     /** 장문(LMS/MMS) 저장소에서 읽었는지. 카드사 문자는 대부분 장문이라 진단에 쓴다 */
     val isMms: Boolean = false,
+    /** 삼성 메시지의 채팅+(RCS) 저장소에서 읽었는지. 요즘 카드사 승인 알림은 대부분 여기로 온다 */
+    val isRcs: Boolean = false,
 )
 
 /** 문자 저장소를 읽는 쪽. full 빌드에만 실제 구현이 있고, play 빌드는 isAvailable = false */
@@ -17,7 +19,10 @@ interface SmsSource {
     /** 런타임에 요청할 권한 (없으면 null) */
     val permission: String?
 
-    /** [fromMillis] ~ [toMillis] 사이에 받은 문자 (SMS + 장문 MMS) */
+    /** 마지막 [read] 에서 읽지 못한 저장소가 있으면 그 이유 (화면에 보여 준다) */
+    val lastNote: String? get() = null
+
+    /** [fromMillis] ~ [toMillis] 사이에 받은 문자 (SMS + 장문 MMS + 채팅+) */
     suspend fun read(fromMillis: Long, toMillis: Long): List<RawMessage>
 }
 

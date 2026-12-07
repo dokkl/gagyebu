@@ -24,6 +24,8 @@ import javax.inject.Inject
  * - SMS date: 밀리초 / MMS date: 초 단위
  * - MMS 본문은 part 테이블의 text/plain 파트에 있다
  *
+ * 요즘 카드사 승인 알림은 채팅+(RCS)로 오는데, 삼성 메시지는 이를 전용 저장소에 따로 둔다 (readRcs).
+ *
  * 결제 문자인지는 호출하는 쪽(ImportAnalyzer)에서 판별하고, 결제가 아닌 문자는 저장하지 않는다.
  */
 class ContentResolverSmsSource @Inject constructor(
@@ -36,7 +38,45 @@ class ContentResolverSmsSource @Inject constructor(
     private val zone: ZoneId = ZoneId.systemDefault()
 
     override suspend fun read(fromMillis: Long, toMillis: Long): List<RawMessage> = withContext(Dispatchers.IO) {
-        readSms(fromMillis, toMillis) + readMms(fromMillis, toMillis)
+        lastNote = null
+        readSms(fromMillis, toMillis) + readMms(fromMillis, toMillis) + readRcs(fromMillis, toMillis)
+    }
+
+    @Volatile
+    override var lastNote: String? = null
+        private set
+
+    /**
+     * 삼성 메시지의 채팅+(RCS) 메시지. 표준 문자 저장소가 아니라 삼성 전용 저장소(content://im/chat)에 있다.
+     * 공개 문서가 없어 열 이름을 실행 중에 찾고, 읽지 못하면 이유를 [lastNote] 에 남긴 채 빈 목록을 돌려준다.
+     * (삼성이 아닌 기기에는 이 저장소가 없다)
+     */
+    private fun readRcs(fromMillis: Long, toMillis: Long): List<RawMessage> {
+        val result = mutableListOf<RawMessage>()
+        runCatching {
+            val cursor = context.contentResolver.query(RCS_CHAT_URI, null, null, null, null)
+            if (cursor == null) {
+                lastNote = "채팅+ 저장소가 없어요 (삼성 메시지가 아닌 기기)"
+                return@runCatching
+            }
+            cursor.use {
+                val names = it.columnNames.toList()
+                val bodyIdx = BODY_COLUMNS.firstNotNullOfOrNull { c -> names.indexOf(c).takeIf { i -> i >= 0 } }
+                val dateIdx = DATE_COLUMNS.firstNotNullOfOrNull { c -> names.indexOf(c).takeIf { i -> i >= 0 } }
+                if (bodyIdx == null || dateIdx == null) {
+                    lastNote = "채팅+ 저장소 형식을 몰라요. 열: ${names.joinToString(",").take(300)}"
+                    return@runCatching
+                }
+                while (it.moveToNext()) {
+                    var date = it.getLong(dateIdx)
+                    if (date in 1 until SECONDS_LIMIT) date *= 1000 // 초 단위로 저장된 경우
+                    if (date !in fromMillis..toMillis) continue
+                    val body = it.getString(bodyIdx)?.takeIf { b -> b.isNotBlank() } ?: continue
+                    result += RawMessage(RcsBody.toPlainText(body), toDateTime(date), isRcs = true)
+                }
+            }
+        }.onFailure { e -> lastNote = "채팅+ 메시지를 읽지 못했어요: ${e::class.simpleName} ${e.message.orEmpty().take(120)}" }
+        return result
     }
 
     private fun readSms(fromMillis: Long, toMillis: Long): List<RawMessage> {
@@ -111,6 +151,11 @@ class ContentResolverSmsSource @Inject constructor(
 
     private companion object {
         val MMS_PART_URI: Uri = Uri.parse("content://mms/part")
+        val RCS_CHAT_URI: Uri = Uri.parse("content://im/chat")
+        val BODY_COLUMNS = listOf("body", "content", "text", "message")
+        val DATE_COLUMNS = listOf("date", "date_sent", "inserted_timestamp", "timestamp")
+        /** 이보다 작으면 밀리초가 아니라 초로 본다 (10^11 ms = 1973년) */
+        const val SECONDS_LIMIT = 100_000_000_000L
     }
 }
 

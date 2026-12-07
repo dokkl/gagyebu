@@ -204,6 +204,9 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
                 "${preview.scannedLabel} 중 결제 ${preview.payments.size}건을 찾았어요",
                 style = MaterialTheme.typography.titleSmall,
             )
+            preview.note?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             if (preview.missed.isNotEmpty()) MissedSection(preview.missed)
             if (preview.payments.isEmpty()) {
                 Text(
