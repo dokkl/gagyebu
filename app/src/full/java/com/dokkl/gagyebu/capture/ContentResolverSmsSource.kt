@@ -71,7 +71,7 @@ class ContentResolverSmsSource @Inject constructor(
             val dateIdx = cursor.getColumnIndexOrThrow(Telephony.Mms.DATE)
             while (cursor.moveToNext()) {
                 val body = readMmsText(cursor.getLong(idIdx)) ?: continue
-                result += RawMessage(body, toDateTime(cursor.getLong(dateIdx) * 1000))
+                result += RawMessage(body, toDateTime(cursor.getLong(dateIdx) * 1000), isMms = true)
             }
         }
         return result

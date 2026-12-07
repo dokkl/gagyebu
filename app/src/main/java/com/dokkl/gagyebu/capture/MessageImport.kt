@@ -3,7 +3,12 @@ package com.dokkl.gagyebu.capture
 import java.time.LocalDateTime
 
 /** 가져올 메시지 한 건. receivedAt 은 문자 저장소의 수신 시각 (붙여넣기는 알 수 없어 null) */
-data class RawMessage(val body: String, val receivedAt: LocalDateTime? = null)
+data class RawMessage(
+    val body: String,
+    val receivedAt: LocalDateTime? = null,
+    /** 장문(LMS/MMS) 저장소에서 읽었는지. 카드사 문자는 대부분 장문이라 진단에 쓴다 */
+    val isMms: Boolean = false,
+)
 
 /** 문자 저장소를 읽는 쪽. full 빌드에만 실제 구현이 있고, play 빌드는 isAvailable = false */
 interface SmsSource {
@@ -53,8 +58,35 @@ object MessageSplitter {
 /** 메시지 목록에서 결제 알림만 골라 시간순으로 돌려준다 (승인 → 취소 순서가 지켜져야 취소가 원거래를 찾는다) */
 object ImportAnalyzer {
     fun analyze(parser: PaymentParser, messages: List<RawMessage>, now: LocalDateTime): List<ParsedPayment> =
-        messages
-            .mapNotNull { parser.parse(SourceKind.SMS, null, null, it.body, it.receivedAt ?: now) }
-            .distinctBy { it.dedupKey() }
-            .sortedBy { it.occurredAt }
+        analyzeWithMisses(parser, messages, now).payments
+
+    data class Analysis(
+        val payments: List<ParsedPayment>,
+        /** 결제 문자처럼 보이는데 인식하지 못한 문자. 화면에만 보여 주고 저장하지 않는다 */
+        val missed: List<RawMessage>,
+    )
+
+    fun analyzeWithMisses(parser: PaymentParser, messages: List<RawMessage>, now: LocalDateTime): Analysis {
+        val payments = mutableListOf<ParsedPayment>()
+        val missed = mutableListOf<RawMessage>()
+        messages.forEach { m ->
+            val parsed = parser.parse(SourceKind.SMS, null, null, m.body, m.receivedAt ?: now)
+            when {
+                parsed != null -> payments += parsed
+                looksLikePayment(m.body) -> missed += m
+            }
+        }
+        return Analysis(
+            payments = payments.distinctBy { it.dedupKey() }.sortedBy { it.occurredAt },
+            missed = missed.sortedByDescending { it.receivedAt },
+        )
+    }
+
+    private val MONEY = Regex("""\d[\d,]*\s*원""")
+    private val PAYMENT_HINTS = listOf("승인", "결제", "일시불", "할부", "체크", "출금", "사용")
+    private val NOT_PAYMENT_HINTS = listOf("광고", "인증번호", "결제예정", "청구", "명세서")
+
+    /** 금액과 결제 낱말이 있으면 결제 문자일 가능성이 높다 (광고·명세서 안내는 제외) */
+    internal fun looksLikePayment(body: String): Boolean =
+        MONEY.containsMatchIn(body) && PAYMENT_HINTS.any { body.contains(it) } && NOT_PAYMENT_HINTS.none { body.contains(it) }
 }

@@ -47,7 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import com.dokkl.gagyebu.capture.ParsedPayment
+import com.dokkl.gagyebu.capture.RawMessage
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.ui.theme.ExpenseColor
 import com.dokkl.gagyebu.ui.theme.IncomeColor
@@ -196,6 +203,7 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
                 "${preview.scannedLabel} 중 결제 ${preview.payments.size}건을 찾았어요",
                 style = MaterialTheme.typography.titleSmall,
             )
+            if (preview.missed.isNotEmpty()) MissedSection(preview.missed)
             if (preview.payments.isEmpty()) {
                 Text(
                     "결제 문자를 찾지 못했어요. 기간을 넓히거나, 설정 탭의 인식 테스트로 문구가 인식되는지 확인해 보세요.",
@@ -219,6 +227,55 @@ private fun PreviewCard(preview: ImportPreview, working: Boolean, onSave: () -> 
         }
     }
 }
+
+/**
+ * 결제처럼 보이지만 인식하지 못한 문자. 펼치면 원문을 보여 주고, 복사해서 개발자에게 알려 줄 수 있다.
+ * 화면에만 보여 주고 저장하지 않는다.
+ */
+@Composable
+private fun MissedSection(missed: List<RawMessage>) {
+    var expanded by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "결제 같은데 못 읽은 문자 ${missed.size}건 🤔",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(
+                "카드사마다 문구가 달라서 아직 모르는 형식이에요. 복사해서 알려 주시면 읽을 수 있게 고칠게요. (이름·카드번호는 가려 주세요)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            if (expanded) {
+                missed.take(MISSED_LIMIT).forEach { m ->
+                    Text(
+                        m.body.trim(),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                            .padding(8.dp),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "접기" else "원문 보기") }
+                OutlinedButton(onClick = {
+                    clipboard.setText(AnnotatedString(missed.take(MISSED_LIMIT).joinToString("\n\n") { it.body.trim() }))
+                    Toast.makeText(context, "복사했어요", Toast.LENGTH_SHORT).show()
+                }) { Text("모두 복사") }
+            }
+        }
+    }
+}
+
+private const val MISSED_LIMIT = 20
 
 @Composable
 private fun PaymentLine(p: ParsedPayment) {

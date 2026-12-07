@@ -29,6 +29,8 @@ data class ImportPreview(
     /** 어디서 왔는지 (화면 표시용): "문자 1,234건" / "붙여넣은 메시지 5건" */
     val scannedLabel: String,
     val payments: List<ParsedPayment>,
+    /** 결제처럼 보이지만 인식하지 못한 문자 (화면에만 보여 주고 저장하지 않는다) */
+    val missed: List<RawMessage> = emptyList(),
 )
 
 data class ImportResult(val saved: Int, val duplicates: Int, val cancellationsApplied: Int)
@@ -95,24 +97,30 @@ class ImportViewModel @Inject constructor(
         if (!s.smsAvailable || s.working) return
         val fromMillis = s.from.atStartOfDay(zone).toInstant().toEpochMilli()
         val toMillis = s.to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-        run(scannedLabel = { count -> "문자 ${"%,d".format(count)}건" }) { smsSource.read(fromMillis, toMillis) }
+        run(
+            scannedLabel = { messages ->
+                // 장문이 0건이면 장문 저장소를 못 읽고 있다는 단서가 된다
+                "문자 ${"%,d".format(messages.size)}건(장문 ${"%,d".format(messages.count { it.isMms })}건)"
+            },
+        ) { smsSource.read(fromMillis, toMillis) }
     }
 
     /** 붙여넣거나 공유받은 텍스트를 메시지 단위로 나눠 분석한다 */
     fun analyzePaste() {
         val text = _uiState.value.pasteText
         if (text.isBlank() || _uiState.value.working) return
-        run(scannedLabel = { count -> "붙여넣은 메시지 ${count}건" }) {
+        run(scannedLabel = { messages -> "붙여넣은 메시지 ${messages.size}건" }) {
             MessageSplitter.split(text).map { RawMessage(it) }
         }
     }
 
-    private fun run(scannedLabel: (Int) -> String, load: suspend () -> List<RawMessage>) {
+    private fun run(scannedLabel: (List<RawMessage>) -> String, load: suspend () -> List<RawMessage>) {
         _uiState.update { it.copy(working = true, preview = null, result = null) }
         viewModelScope.launch {
             val outcome = runCatching {
                 val messages = load()
-                ImportPreview(scannedLabel(messages.size), ImportAnalyzer.analyze(parser, messages, LocalDateTime.now()))
+                val analysis = ImportAnalyzer.analyzeWithMisses(parser, messages, LocalDateTime.now())
+                ImportPreview(scannedLabel(messages), analysis.payments, analysis.missed)
             }
             _uiState.update {
                 outcome.fold(

@@ -80,8 +80,24 @@ object Institutions {
 
     val names: List<String> = entries.map { it.first }
 
+    /**
+     * 카드사 문자는 "카드"를 빼고 줄여 쓰는 경우가 많다.
+     * "삼성1337승인", "우리(1234)승인", "하나(1*2*)홍*동님", "롯데1*2*승인", "씨티BC(1234)"
+     * 줄 맨 앞의 짧은 이름 바로 뒤에 카드번호·괄호가 오고, 카드 승인 문구가 있을 때만 카드사로 본다.
+     * ("[KB]12/04 출금" 같은 은행 문자를 카드로 잘못 보지 않도록 대괄호 머리말과 승인 문구 없는 문자는 제외)
+     */
+    private val SHORT_CARD_HEADER = Regex("""(?m)^\s*(삼성|하나|우리|롯데|현대|신한|국민|KB|NH|농협|BC|비씨|씨티)(?:BC)?\s*[(\d*]""")
+    private val CARD_APPROVAL_WORDS = listOf("승인", "일시불", "할부")
+    private val SHORT_CARD_NAMES = mapOf(
+        "삼성" to "삼성카드", "하나" to "하나카드", "우리" to "우리카드", "롯데" to "롯데카드",
+        "현대" to "현대카드", "신한" to "신한카드", "국민" to "KB국민카드", "KB" to "KB국민카드",
+        "NH" to "NH농협카드", "농협" to "NH농협카드", "BC" to "BC카드", "비씨" to "BC카드", "씨티" to "씨티카드",
+    )
+
     fun find(text: String?): String? {
         if (text.isNullOrBlank()) return null
-        return entries.firstOrNull { (_, aliases) -> aliases.any { text.contains(it, ignoreCase = true) } }?.first
+        entries.firstOrNull { (_, aliases) -> aliases.any { text.contains(it, ignoreCase = true) } }?.let { return it.first }
+        if (CARD_APPROVAL_WORDS.none { text.contains(it) }) return null
+        return SHORT_CARD_HEADER.find(text)?.let { SHORT_CARD_NAMES[it.groupValues[1]] }
     }
 }

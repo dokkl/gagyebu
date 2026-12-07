@@ -1,0 +1,62 @@
+package com.dokkl.gagyebu.capture
+
+import com.dokkl.gagyebu.domain.PaymentMethod
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+/**
+ * 카드사 문자는 "카드"를 빼고 줄여 쓰는 경우가 많다 ("삼성1337승인", "우리(1234)승인").
+ * 예시 문구는 흔한 형식을 본떠 만든 것이다. 실제 샘플을 받으면 추가할 것.
+ */
+class CardSmsFormatsTest {
+    private val parser = KoreanPaymentParser()
+    private val now = LocalDateTime.of(2026, 12, 7, 20, 0)
+
+    private fun sms(text: String) = parser.parse(SourceKind.SMS, null, null, text, now)
+
+    @Test
+    fun `삼성카드 줄임 표기`() {
+        val p = sms("[Web발신]\n삼성1337승인 홍*동\n6,500원 일시불\n12/04 12:31 스타벅스\n누적123,456원")!!
+        assertEquals("삼성카드", p.institution)
+        assertEquals(6_500L, p.amount)
+        assertEquals("스타벅스", p.merchant)
+        assertEquals(PaymentMethod.CREDIT_CARD, p.paymentMethod)
+    }
+
+    @Test
+    fun `우리카드 괄호 표기`() {
+        val p = sms("[Web발신]\n우리(1234)승인\n홍*동님\n12,500원 일시불\n12/05 08:10\nGS25역삼\n누적300,000원")!!
+        assertEquals("우리카드", p.institution)
+        assertEquals("GS25역삼", p.merchant)
+    }
+
+    @Test
+    fun `하나카드 줄임 표기`() {
+        val p = sms("[Web발신]\n하나(1*2*)홍*동님 32,000원 일시불 승인 12/05 19:20 배달의민족")!!
+        assertEquals("하나카드", p.institution)
+        assertEquals(32_000L, p.amount)
+    }
+
+    @Test
+    fun `롯데 체크 줄임 표기`() {
+        val p = sms("[Web발신]\n롯데1*2*체크승인 홍*동 4,800원 12/06 07:55 이디야")!!
+        assertEquals("롯데카드", p.institution)
+        assertEquals(PaymentMethod.CHECK_CARD, p.paymentMethod)
+    }
+
+    @Test
+    fun `은행 머리말은 카드로 잘못 보지 않는다`() {
+        assertEquals(null, Institutions.find("[KB]12/04 12:31\n123***45\n홍길동\n출금\n50,000\n잔액1,000,000"))
+    }
+
+    @Test
+    fun `못 읽은 결제 문자 후보`() {
+        assertTrue(ImportAnalyzer.looksLikePayment("XX카드 1*2* 승인 12,000원"))
+        assertFalse(ImportAnalyzer.looksLikePayment("(광고) 결제하면 5,000원 할인"))
+        assertFalse(ImportAnalyzer.looksLikePayment("12월 카드 청구금액 500,000원 결제예정"))
+        assertFalse(ImportAnalyzer.looksLikePayment("오늘 저녁 뭐 먹을래?"))
+    }
+}
