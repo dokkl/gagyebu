@@ -191,9 +191,7 @@ Android Studio(최신 안정판)에서 프로젝트 폴더를 열면 Gradle Sync
 
 라이브러리 버전은 `gradle/libs.versions.toml` 에 모여 있습니다. `compileSdk`·`targetSdk` 는 36(Android 16)으로, 2026년 8월 31일부터 적용된 플레이 요건(새 앱·업데이트는 API 36 이상)을 맞춥니다.
 
-- 빌드 도구는 **AGP 8.13**(8.x의 마지막)에 머물러 있습니다. AGP 9는 Kotlin 플러그인 구조가 크게 바뀌어 따로 옮겨야 합니다.
-- 그래서 AGP 9.1·compileSdk 37 을 요구하는 최신 라이브러리는 쓸 수 없고, 그 직전 버전으로 맞췄습니다: Compose BOM 2026.06.01, core 1.18, lifecycle 2.10, navigation 2.9, hilt-navigation-compose 1.3, Hilt 2.58(2.59부터 AGP 9 필요).
-- 다음 해 요건(API 37)이 오기 전에 AGP 9로 옮기고 라이브러리를 함께 올리세요.
+- 빌드 도구는 AGP 9.5, Gradle 9.6, Kotlin 2.3, Hilt 2.61 입니다.
 
 ## 플레이스토어 출시 자료
 
