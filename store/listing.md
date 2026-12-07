@@ -154,6 +154,7 @@ https://dokkl.github.io/gagyebu/privacy.html
    ```bash
    ./gradlew installPlayRelease
    ```
+   업로드 키(`keystore.properties`)가 있어야 이 명령이 생겨요. 없으면 `./scripts/create-upload-keystore.sh` 를 먼저 실행하세요.
    기존 full 디버그 빌드와 서명이 달라 덮어 설치가 안 돼요. 먼저 내보내기로 백업하고 지운 뒤 설치하세요.
 2. **AAB 만들기**: 아래 "AAB 만들기" 참고.
 3. **Play Console → 앱 만들기**: 이름 `저금이 가계부`, 기본 언어 한국어, 앱, 무료.
