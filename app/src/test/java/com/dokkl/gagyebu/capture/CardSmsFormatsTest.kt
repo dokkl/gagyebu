@@ -141,4 +141,18 @@ class CardSmsFormatsTest {
         val messages = MessageSplitter.split("$one\n$two")
         assertEquals(2, messages.size)
     }
+
+    @Test
+    fun `상품권 사용은 지출이 아니다`() {
+        val voucher = "알림\n[신한카드] 성남시 아동수당상품권 사용안내 사용 104,000원 잔여 160,000원"
+        assertEquals(null, sms(voucher))
+        assertFalse(ImportAnalyzer.looksLikePayment(voucher))
+    }
+
+    @Test
+    fun `카드로 상품권을 산 것은 지출이다`() {
+        val p = sms("[신한카드] 승인 홍*동 50,000원 일시불 12/04 12:31 해피머니상품권")!!
+        assertEquals(50_000L, p.amount)
+        assertEquals("해피머니상품권", p.merchant)
+    }
 }
