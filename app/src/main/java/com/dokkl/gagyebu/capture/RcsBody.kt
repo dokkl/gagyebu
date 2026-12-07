@@ -10,20 +10,38 @@ package com.dokkl.gagyebu.capture
 object RcsBody {
     private val STRING_FIELD = Regex(""""([^"\\]*)"\s*:\s*"((?:[^"\\]|\\.)*)"""")
     private val SKIP_KEYS = setOf(
-        "url", "uri", "mediaurl", "thumbnailurl", "type", "contenttype", "mediacontenttype", "orientation",
-        "height", "width", "imagealignment", "postbackdata", "data", "id", "messageid", "color", "style",
+        "url", "uri", "mediaurl", "thumbnailurl", "type", "contenttype", "mediacontenttype",
+        "postbackdata", "data", "id", "messageid",
     )
-    private val ENUM_VALUE = Regex("""[A-Z][A-Z_]{2,}""")
+
+    /** 모양을 정하는 항목 (정렬, 글꼴, 색, 크기 등). 이름에 이 낱말이 들어 있으면 값을 버린다 */
+    private val LAYOUT_KEY_PARTS = listOf(
+        "align", "style", "orientation", "height", "width", "color", "size", "weight", "gravity", "layout", "font", "margin", "padding",
+    )
+
+    /**
+     * 값 자체가 모양 설정인 것. 실제 하나카드 메시지에서 "textStart"가 가맹점 자리에 섞여 나왔다.
+     * (영문 대문자만으로 된 값을 통째로 버리면 "NETFLIX" 같은 가맹점이 사라지므로 목록으로만 거른다)
+     */
+    private val LAYOUT_VALUES = setOf(
+        "textstart", "textend", "textcenter", "start", "end", "center", "left", "right", "top", "bottom",
+        "bold", "normal", "italic", "vertical", "horizontal", "true", "false", "null",
+    )
+    private val ENUM_VALUE = Regex("""[A-Z]+(?:_[A-Z]+)+""") // SHORT_HEIGHT 처럼 밑줄이 있는 설정값
+
+    private fun isLayoutKey(key: String): Boolean = key.lowercase().let { k -> k in SKIP_KEYS || LAYOUT_KEY_PARTS.any { it in k } }
+
+    private fun isLayoutValue(value: String): Boolean = value.lowercase() in LAYOUT_VALUES || ENUM_VALUE.matches(value)
+
     private val UNICODE = Regex("""\\u([0-9a-fA-F]{4})""")
 
     fun toPlainText(body: String): String {
         val trimmed = body.trim()
         if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return body
         val values = STRING_FIELD.findAll(trimmed)
-            .filter { it.groupValues[1].lowercase() !in SKIP_KEYS }
+            .filter { !isLayoutKey(it.groupValues[1]) }
             .map { unescape(it.groupValues[2]).trim() }
-            // 주소와 설정값("VERTICAL", "SHORT_HEIGHT")은 뺀다
-            .filter { it.isNotEmpty() && !it.startsWith("http") && !it.startsWith("tel:") && !ENUM_VALUE.matches(it) }
+            .filter { it.isNotEmpty() && !it.startsWith("http") && !it.startsWith("tel:") && !isLayoutValue(it) }
             .toList()
         return if (values.isEmpty()) body else values.joinToString("\n")
     }

@@ -42,4 +42,17 @@ class RcsBodyTest {
     fun `유니코드 이스케이프`() {
         assertEquals("승인", RcsBody.toPlainText("""{"title":"\uc2b9\uc778"}"""))
     }
+
+    @Test
+    fun `모양 설정값은 가맹점으로 읽지 않는다`() {
+        // 실제 기기에서 가맹점 자리에 "textStart"가 나왔다
+        val json = """{"title":"승인","rows":[{"text":"금액","textAlignment":"textStart"},{"text":"1,500원","align":"textEnd"},
+            {"text":"카드"},{"text":"하나0*5*"},{"text":"거래시간"},{"text":"11/02 09:29"},{"widget":"textStart"},
+            {"text":"사용처"},{"text":"NETFLIX"}]}"""
+        val plain = RcsBody.toPlainText(json)
+        assertEquals(false, plain.contains("textStart"))
+        val p = parser.parse(SourceKind.SMS, null, null, plain, now)!!
+        assertEquals(1_500L, p.amount)
+        assertEquals("NETFLIX", p.merchant)
+    }
 }

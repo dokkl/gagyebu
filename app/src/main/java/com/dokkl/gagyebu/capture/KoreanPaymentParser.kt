@@ -156,7 +156,7 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             "캐시백", "이벤트", "혜택", "쿠폰", "받아가세요", "하면 ",
             // 상품권(아동수당·지역화폐 바우처 등)으로 낸 돈은 내 돈 지출이 아니다.
             // "상품권" 단독은 빼지 않는다: 카드로 상품권을 산 승인 문자(가맹점 "해피머니상품권")는 지출이다.
-            "상품권 사용", "상품권사용",
+"상품권 사용", "상품권사용", "Point사용", "포인트사용", "포인트 사용",
         )
 
         private const val MERCHANT_LOOKAHEAD_LINES = 3
