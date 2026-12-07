@@ -91,6 +91,10 @@ class SettingsViewModel @Inject constructor(
             _localModelMessage.value = buildString {
                 append("추천: ${picked ?: "(못 고름)"}\n")
                 append("모델의 답: ${answer?.trim()?.take(80) ?: "(답 없음: 모델을 열지 못했거나 시간이 초과됐어요)"}\n")
+                if (answer == null) {
+                    append("모델 파일 크기: ${localModel.modelSize() / MB}MB\n")
+                    localModel.lastError()?.let { append("오류: $it\n") }
+                }
                 append("걸린 시간: ${"%.1f".format(seconds)}초")
             }
             _aiBusy.value = false

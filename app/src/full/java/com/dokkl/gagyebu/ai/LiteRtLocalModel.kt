@@ -41,6 +41,13 @@ class LiteRtLocalModel @Inject constructor(
 
     override fun modelName(): String? = modelFile()?.name
 
+    override fun modelSize(): Long = modelFile()?.length() ?: 0
+
+    @Volatile private var error: String? = null
+    override fun lastError(): String? = error
+
+    private fun describe(step: String, t: Throwable) = "$step: ${t::class.simpleName}: ${t.message?.take(300)}"
+
     override fun delete() {
         closeEngine()
         dir.listFiles()?.forEach { it.delete() }
@@ -56,10 +63,11 @@ class LiteRtLocalModel @Inject constructor(
         mutex.withLock {
             runCatching {
                 val e = engine() ?: return@runCatching null
+                error = null
                 // 분류·추출용: 낮은 온도로 같은 입력에 같은 답이 나오게 한다. 대화는 매번 새로 만들어 앞 질문이 섞이지 않게 한다
                 e.createConversation(ConversationConfig(samplerConfig = SamplerConfig(topK = 5, topP = 0.9, temperature = 0.1)))
                     .use { it.sendMessage(prompt).toString() }
-            }.onFailure { Log.w(TAG, "모델 실행 실패", it) }.getOrNull()
+            }.onFailure { Log.w(TAG, "모델 실행 실패", it); error = describe("실행", it) }.getOrNull()
         }
     }
 
@@ -67,12 +75,17 @@ class LiteRtLocalModel @Inject constructor(
         val file = modelFile() ?: return null
         if (engine != null && enginePath == file.path) return engine
         closeEngine()
+        val errors = mutableListOf<String>()
         // GPU 가 빠르지만 기기·모델에 따라 실패할 수 있어, 안 되면 CPU 로 다시 시도한다
         val created = listOf(Backend.GPU(), Backend.CPU()).firstNotNullOfOrNull { backend ->
             runCatching {
                 Engine(EngineConfig(modelPath = file.path, backend = backend, cacheDir = context.cacheDir.path)).also { it.initialize() }
-            }.onFailure { Log.w(TAG, "엔진 초기화 실패: $backend", it) }.getOrNull()
+            }.onFailure {
+                Log.w(TAG, "엔진 초기화 실패: $backend", it)
+                errors += describe("${backend::class.simpleName} 초기화", it)
+            }.getOrNull()
         }
+        if (created == null) error = errors.joinToString("\n")
         engine = created
         enginePath = file.path.takeIf { created != null }
         return created

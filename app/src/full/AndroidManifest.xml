@@ -18,6 +18,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <application>
+        <!-- LiteRT-LM 의 GPU 실행에 필요한 시스템 라이브러리 (없어도 CPU 로 동작) -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <!-- WorkManager 가 앱 시작 때 스스로 켜지지 않게 한다 (쓰지 않음) -->
         <provider
             android:name="androidx.startup.InitializationProvider"

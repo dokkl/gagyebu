@@ -14,6 +14,12 @@ interface LocalModel {
     /** 불러온 모델 파일 이름. 없으면 null */
     fun modelName(): String?
 
+    /** 불러온 모델 파일 크기(바이트). 없으면 0 */
+    fun modelSize(): Long = 0
+
+    /** 마지막 실행이 실패한 까닭 (화면에 보여 줄 진단용). 성공했으면 null */
+    fun lastError(): String? = null
+
     /** 모델 파일을 지운다 */
     fun delete()
 
