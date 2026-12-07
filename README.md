@@ -99,6 +99,15 @@
 - '지난 문자 가져오기' 결과의 **내 카드**에서 카드별로 신용·체크를 고르면, 그 가져오기와 이후 자동 인식에 모두 적용됩니다. 설정 탭의 **내 카드**에서 바꾸거나 지울 수 있습니다.
 - 카드 번호 표기가 없는 문구는 구분할 수 없어 추정을 그대로 씁니다. 이미 기록된 내역은 바뀌지 않습니다.
 
+### AI 도움 (실험, 기기 안 AI)
+규칙으로 안 되는 곳에서만 **기기 안에서 도는 AI**(ML Kit GenAI Prompt API, Gemini Nano)의 도움을 받습니다. 설정 탭에서 켜야 하고(기본 꺼짐), Gemini Nano 를 지원하는 기기에서만 동작합니다. 지원하지 않는 기기에서는 스위치가 꺼진 채 나머지 기능이 그대로 동작합니다.
+
+- **카테고리 추천** (`AiCategoryPrompt`): 학습 규칙과 키워드로 못 정해 "기타"가 된 가맹점만 묻습니다. 카테고리 목록에 있는 이름과 정확히 맞는 답만 받아들이고, 가맹점마다 한 번만 묻습니다.
+- **처음 보는 알림 읽기** (`AiPaymentPrompt`): 규칙 파서가 못 읽었지만 금액과 결제 낱말이 있는 알림만 묻습니다. 모델이 숫자를 지어낼 수 있으므로 **금액과 가맹점이 알림 글자에 실제로 있을 때만** 받아들입니다. 시각은 알림 수신 시각을 씁니다. 실시간 알림에만 적용합니다(지난 문자 가져오기는 대상 아님).
+- AI 가 도운 내역은 `transactions.aiAssist`(v8)에 표시되어 확인 대기함에 ✨ 안내가 붙습니다. 사용자가 확정해야 기록되고, 확정한 카테고리만 학습 규칙이 됩니다.
+- **인터넷 권한**: ML Kit 이 사용 통계 전송용으로 `INTERNET`·`ACCESS_NETWORK_STATE` 를 끼워 넣어서 `AndroidManifest.xml` 에서 `tools:node="remove"` 로 뺍니다. 추론은 AICore 시스템 서비스 연결(`BIND_SERVICE`)로 하므로 인터넷이 필요 없습니다. 라이브러리를 올리면 병합 매니페스트를 다시 확인하세요.
+- 실제 모델 호출은 지원 기기에서만 확인할 수 있습니다. 단위 테스트는 프롬프트·답 검증(`AiPromptTest`)과 호출 조건(`AiAssistTest`, 가짜 모델)을 검증합니다.
+
 ### 저금이 리포트 (통계 탭, 지출)
 모두 기기 안에서 계산합니다. LLM이나 서버를 쓰지 않습니다. 코드는 `domain/insight/` 에 있고, 순수 JVM 단위 테스트로 검증합니다.
 
@@ -225,6 +234,7 @@ python3 scripts/make_store_assets.py
   v2: `occurredAt`(결제 시각), `institution`, `isCancellation`, `cancelsTransactionId`
   v3: `foreignCurrency`, `foreignAmount`, `installmentMonths`, `installmentIndex`, `installmentGroupId`
   v4: `paymentMethod` (CREDIT_CARD / CHECK_CARD / BANK / CASH)
+  v8: `aiAssist` (기기 안 AI 가 도운 내역 표시: CATEGORY / PARSED)
 - `merchant_category_rules` (v2): 가맹점 → 카테고리 학습 결과
 
 통계와 내역에는 `CONFIRMED` 상태만 집계합니다. 스키마 변경은 Room AutoMigration(`app/schemas/`)으로 관리합니다.

@@ -46,6 +46,16 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         _dismissedDuplicates.value = next
     }
 
+    private val _aiEnabled = MutableStateFlow(prefs.getBoolean(KEY_AI_ENABLED, false))
+
+    /** 기기 안 AI 도움 (실험 기능, 기본 꺼짐) */
+    val aiEnabled: StateFlow<Boolean> = _aiEnabled.asStateFlow()
+
+    fun setAiEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_AI_ENABLED, value).apply()
+        _aiEnabled.value = value
+    }
+
     private val _cardMethods = MutableStateFlow(
         prefs.getStringSet(KEY_CARD_METHODS, emptySet())!!.mapNotNull { entry ->
             val key = entry.substringBeforeLast('=')
@@ -82,6 +92,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
         const val KEY_CAPTURE_ENABLED = "enabled"
         const val KEY_SPLIT_INSTALLMENTS = "split_installments"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_AI_ENABLED = "ai_enabled"
         const val KEY_CARD_METHODS = "card_methods"
         const val KEY_DISMISSED_DUPLICATES = "dismissed_duplicates"
     }

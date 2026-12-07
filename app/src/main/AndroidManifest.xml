@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      이 앱은 인터넷을 쓰지 않는다. 기기 안 AI 라이브러리(ML Kit GenAI)가 사용 통계 전송용으로
+      인터넷 권한을 끼워 넣으므로 병합 단계에서 뺀다. AI 추론은 Android 시스템(AICore) 서비스에
+      연결해서 하므로 앱의 인터넷 권한이 필요 없다.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
         android:name=".GagyebuApp"

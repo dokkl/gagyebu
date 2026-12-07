@@ -1,6 +1,10 @@
 package com.dokkl.gagyebu.ui.settings
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.dokkl.gagyebu.ai.AiStatus
+import com.dokkl.gagyebu.ai.OnDeviceAi
+import kotlinx.coroutines.launch
 import com.dokkl.gagyebu.capture.AppSettings
 import com.dokkl.gagyebu.capture.PaymentParser
 import com.dokkl.gagyebu.capture.SourceKind
@@ -20,7 +24,37 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val parser: PaymentParser,
+    private val ai: OnDeviceAi,
 ) : ViewModel() {
+
+    val aiEnabled: StateFlow<Boolean> = appSettings.aiEnabled
+
+    private val _aiStatus = MutableStateFlow<AiStatus?>(null)
+
+    /** 기기 안 AI 를 쓸 수 있는지. 확인 전에는 null */
+    val aiStatus: StateFlow<AiStatus?> = _aiStatus.asStateFlow()
+
+    init { refreshAiStatus() }
+
+    fun refreshAiStatus() {
+        viewModelScope.launch { _aiStatus.value = ai.status() }
+    }
+
+    fun setAiEnabled(value: Boolean) {
+        appSettings.setAiEnabled(value)
+        refreshAiStatus()
+    }
+
+    /** 모델 내려받기 (Android 시스템이 받는다. 수 GB 일 수 있어 와이파이 권장) */
+    fun downloadAiModel() {
+        if (_aiStatus.value == AiStatus.DOWNLOADING) return
+        _aiStatus.value = AiStatus.DOWNLOADING
+        viewModelScope.launch {
+            ai.download()
+            _aiStatus.value = ai.status()
+        }
+    }
+
 
     val captureEnabled: StateFlow<Boolean> = appSettings.captureEnabled
     val splitInstallments: StateFlow<Boolean> = appSettings.splitInstallments

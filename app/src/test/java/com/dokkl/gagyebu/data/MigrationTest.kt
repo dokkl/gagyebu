@@ -43,6 +43,23 @@ class MigrationTest {
         assertEquals(1L, colors["강아지"])         // 표에 없는 색은 그대로
     }
 
+    @Test
+    fun `v7 에서 v8 으로 - aiAssist 열 추가, 기존 내역 유지`() {
+        helper.createDatabase(DB, 7).use { db ->
+            db.execSQL("INSERT INTO categories (id, name, type, color, sortOrder, isDefault, emoji) VALUES (1, '식비', 'EXPENSE', 1, 0, 1, '🍚')")
+            db.execSQL(
+                "INSERT INTO transactions (type, amount, categoryId, date, source, status, createdAt, isCancellation) " +
+                    "VALUES ('EXPENSE', 12500, 1, 20000, 'MANUAL', 'CONFIRMED', 1, 0)",
+            )
+        }
+        val db = helper.runMigrationsAndValidate(DB, 8, true)
+        db.query("SELECT amount, aiAssist FROM transactions").use { c ->
+            assertEquals(true, c.moveToFirst())
+            assertEquals(12_500L, c.getLong(0))
+            assertEquals(true, c.isNull(1))
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

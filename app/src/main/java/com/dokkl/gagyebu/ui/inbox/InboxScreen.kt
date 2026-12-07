@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.inbox
 
+import com.dokkl.gagyebu.capture.CaptureProcessor
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -137,6 +138,15 @@ private fun PendingCard(
                     },
                     color = if (isIncome) IncomeColor else ExpenseColor,
                     fontWeight = FontWeight.SemiBold,
+                )
+            }
+            tx.aiAssist?.let { mark ->
+                Text(
+                    if (mark == CaptureProcessor.AI_PARSED) "✨ 처음 보는 알림이라 AI가 읽었어요. 금액과 가맹점이 맞는지 꼭 확인해 주세요."
+                    else "✨ 카테고리는 AI 추천이에요. 맞으면 확정, 다르면 [수정]으로 바꿔 주세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             if (tx.needsKrwAmount) {

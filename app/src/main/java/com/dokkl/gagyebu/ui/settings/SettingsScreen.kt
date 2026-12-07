@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dokkl.gagyebu.ai.AiStatus
 import com.dokkl.gagyebu.capture.Institutions
 import com.dokkl.gagyebu.capture.NotificationAccess
 import com.dokkl.gagyebu.domain.ThemeMode
@@ -49,6 +50,8 @@ fun SettingsScreen(
     val splitInstallments by viewModel.splitInstallments.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val cardMethods by viewModel.cardMethods.collectAsStateWithLifecycle()
+    val aiEnabled by viewModel.aiEnabled.collectAsStateWithLifecycle()
+    val aiStatus by viewModel.aiStatus.collectAsStateWithLifecycle()
     var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
     var showDisclosure by remember { mutableStateOf(false) }
     var testInput by remember { mutableStateOf("") }
@@ -91,6 +94,40 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedButton(onClick = onImport) { Text("가져오기") }
+        }
+
+        SectionCard("AI 도움 (실험)") {
+            Text(
+                "규칙으로 안 되는 곳만 폰 안의 AI가 도와요. 처음 보는 가게의 카테고리를 추천하고, 처음 보는 형식의 결제 알림을 읽어요. " +
+                    "AI가 한 일은 확인 대기함에 ✨로 표시되고, 확정하기 전에는 기록되지 않아요.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                "AI는 폰 안에서만 돌아요. 결제 내용은 폰 밖으로 나가지 않아요.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("AI 도움 사용", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = aiEnabled && aiStatus != AiStatus.UNAVAILABLE,
+                    onCheckedChange = viewModel::setAiEnabled,
+                    enabled = aiStatus != null && aiStatus != AiStatus.UNAVAILABLE,
+                )
+            }
+            Text(
+                when (aiStatus) {
+                    null -> "이 폰에서 쓸 수 있는지 확인하고 있어요…"
+                    AiStatus.UNAVAILABLE -> "이 폰은 기기 안 AI(Gemini Nano)를 지원하지 않아요. 나머지 기능은 그대로 쓸 수 있어요."
+                    AiStatus.DOWNLOADABLE -> "AI 모델을 내려받아야 해요. 용량이 크니 와이파이에서 받아 주세요."
+                    AiStatus.DOWNLOADING -> "AI 모델을 내려받고 있어요. 시간이 걸릴 수 있어요."
+                    AiStatus.AVAILABLE -> if (aiEnabled) "사용 중이에요 ✨" else "이 폰에서 쓸 수 있어요."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (aiStatus == AiStatus.DOWNLOADABLE) {
+                OutlinedButton(onClick = viewModel::downloadAiModel) { Text("AI 모델 내려받기") }
+            }
         }
 
         SectionCard("내 카드") {

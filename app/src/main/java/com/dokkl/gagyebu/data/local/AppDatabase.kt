@@ -12,7 +12,7 @@ import com.dokkl.gagyebu.domain.TransactionType
 
 @Database(
     entities = [CategoryEntity::class, TransactionEntity::class, MerchantCategoryRule::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
     autoMigrations = [
         // v2: 자동 인식 컬럼(occurredAt, institution, isCancellation, cancelsTransactionId) + 가맹점 규칙 테이블
@@ -25,6 +25,8 @@ import com.dokkl.gagyebu.domain.TransactionType
         //     수동 마이그레이션(MIGRATION_4_5, DatabaseModule 에서 등록)으로 한다.
         // v6: 카테고리 이모지(emoji). 기존 카테고리에 이모지를 채워야 해서 수동(MIGRATION_5_6)
         // v7: 스키마 변경 없음. 카테고리 색을 파스텔로 바꾸는 데이터 변경(MIGRATION_6_7)
+        // v8: 기기 안 AI 도움 표시(aiAssist)
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @TypeConverters(Converters::class)

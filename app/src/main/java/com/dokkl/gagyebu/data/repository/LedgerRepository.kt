@@ -20,6 +20,7 @@ import com.dokkl.gagyebu.domain.TransactionStatus
 import com.dokkl.gagyebu.domain.TransactionType
 import com.dokkl.gagyebu.domain.insight.InsightTx
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.YearMonth
@@ -184,6 +185,16 @@ class LedgerRepository @Inject constructor(
 
     /** @return 새 id, dedupKey 가 겹쳐 무시되면 -1 */
     suspend fun insertCaptured(entity: TransactionEntity): Long = transactionDao.insertIgnore(entity)
+
+    /** [id] 가 "기타"(아무 규칙에도 안 걸렸을 때 가는 곳)인지 */
+    suspend fun isFallbackCategory(id: Long, type: TransactionType): Boolean =
+        categoryDao.findIdByName(CategoryGuesser.fallback(type), type) == id
+
+    /** AI 에게 고르게 할 카테고리 이름들 ("기타"는 고를 이유가 없어 뺀다) */
+    suspend fun categoryNamesForSuggestion(type: TransactionType): List<String> =
+        categoryDao.observeByType(type).first().map { it.name }.filter { it != CategoryGuesser.fallback(type) }
+
+    suspend fun findCategoryIdByName(name: String, type: TransactionType): Long? = categoryDao.findIdByName(name, type)
 
     /** 학습된 규칙 → 키워드 추측 → "기타" 순서로 카테고리를 정한다. */
     suspend fun resolveCategoryId(merchant: String?, type: TransactionType): Long {

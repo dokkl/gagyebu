@@ -83,6 +83,11 @@ data class TransactionEntity(
     val installmentGroupId: Long? = null,
     /** 결제수단. 판별할 수 없거나 지정하지 않았으면 null */
     val paymentMethod: PaymentMethod? = null,
+    /**
+     * 기기 안 AI 가 도운 내역 (v8). 확인 대기함에서 표시해 사용자가 꼭 확인하게 한다.
+     * "CATEGORY": 카테고리를 AI 가 추천 / "PARSED": 알림 자체를 AI 가 읽음 / null: AI 도움 없음
+     */
+    val aiAssist: String? = null,
 )
 
 /** 사용자가 확정·수정한 "가맹점 → 카테고리"를 기억해 다음 자동 인식에 쓴다. */

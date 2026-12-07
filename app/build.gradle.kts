@@ -124,6 +124,9 @@ ksp {
 }
 
 dependencies {
+    // 기기 안에서 도는 AI (Gemini Nano). 지원 기기에서만 동작하고, 데이터는 기기 밖으로 나가지 않는다
+    implementation(libs.mlkit.genai.prompt)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

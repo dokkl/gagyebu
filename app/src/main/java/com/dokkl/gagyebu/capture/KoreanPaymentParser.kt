@@ -135,6 +135,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
     }
 
     companion object {
+        /** 결제처럼 보여도 기록하지 않기로 한 알림인지 (광고, 카드대금, 결제 예정, 상품권 사용 등) */
+        fun isIgnored(body: String): Boolean = IGNORE_KEYWORDS.any { body.contains(it) }
+
         /** MM/DD HH:mm, 초가 붙은 형식(07:08:52)도 초까지 시각으로 먹는다 (안 그러면 ":52"가 가맹점이 된다) */
         private val DATE_TIME = Regex("""(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}):(\d{2})(?::\d{2})?""")
 

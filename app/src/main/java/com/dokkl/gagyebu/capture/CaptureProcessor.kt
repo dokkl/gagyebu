@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.capture
 
+import com.dokkl.gagyebu.ai.AiAssist
 import com.dokkl.gagyebu.data.local.TransactionEntity
 import com.dokkl.gagyebu.data.repository.LedgerRepository
 import com.dokkl.gagyebu.domain.TransactionSource
@@ -18,13 +19,17 @@ class CaptureProcessor @Inject constructor(
     private val parser: PaymentParser,
     private val repository: LedgerRepository,
     private val settings: AppSettings,
+    private val aiAssist: AiAssist,
 ) {
     private val zone: ZoneId = ZoneId.systemDefault()
 
     suspend fun process(packageName: String, title: String?, text: String, postedAtMillis: Long): CaptureResult {
         if (!settings.captureEnabled.value) return CaptureResult.DISABLED
         val postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(postedAtMillis), zone)
-        val parsed = parser.parse(packageName, title, text, postedAt) ?: return CaptureResult.NOT_PAYMENT
+        val parsed = parser.parse(packageName, title, text, postedAt)
+            // 규칙으로 못 읽은 결제 알림은 기기 안 AI 로 한 번 더 읽어 본다 (설정에서 켠 경우만)
+            ?: aiAssist.parseUnknown(packageName, title, text, postedAt)
+            ?: return CaptureResult.NOT_PAYMENT
         return save(parsed, TransactionSource.NOTIFICATION)
     }
 
@@ -37,9 +42,20 @@ class CaptureProcessor @Inject constructor(
         if (isDuplicate(p, at)) {
             return CaptureResult.DUPLICATE
         }
-        val id = repository.insertCaptured(
-            p.toEntity(categoryId = repository.resolveCategoryId(p.merchant, p.type), at = at, source = source),
-        )
+        var categoryId = repository.resolveCategoryId(p.merchant, p.type)
+        var aiCategory = false
+        // 규칙으로 못 정해 "기타"가 된 가맹점만 AI 에게 묻는다. 답은 추천일 뿐이고, 사용자가 확정해야 학습 규칙이 된다.
+        if (repository.isFallbackCategory(categoryId, p.type)) {
+            aiAssist.suggestCategory(p.merchant, repository.categoryNamesForSuggestion(p.type))
+                ?.let { repository.findCategoryIdByName(it, p.type) }
+                ?.let { categoryId = it; aiCategory = true }
+        }
+        val aiMark = when {
+            p.aiParsed -> AI_PARSED
+            aiCategory -> AI_CATEGORY
+            else -> null
+        }
+        val id = repository.insertCaptured(p.toEntity(categoryId, at, source).copy(aiAssist = aiMark))
         return if (id == -1L) CaptureResult.DUPLICATE else CaptureResult.SAVED
     }
 
@@ -95,9 +111,12 @@ class CaptureProcessor @Inject constructor(
         paymentMethod = resolveMethod(settings.cardMethods.value),
     )
 
-    private companion object {
+    companion object {
+        const val AI_CATEGORY = "CATEGORY"
+        const val AI_PARSED = "PARSED"
+
         /** 문자·앱 푸시·알림톡 사이 시각 차이 허용 범위 */
-        const val DUPLICATE_WINDOW_MS = 3 * 60 * 1000L
-        const val CANCEL_LOOKBACK_DAYS = 60L
+        private const val DUPLICATE_WINDOW_MS = 3 * 60 * 1000L
+        private const val CANCEL_LOOKBACK_DAYS = 60L
     }
 }
