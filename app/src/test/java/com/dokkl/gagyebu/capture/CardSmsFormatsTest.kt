@@ -115,6 +115,23 @@ class CardSmsFormatsTest {
         assertEquals("하나카드", p.institution)
     }
 
+    /** 실제로 받은 하나카드 주유 결제 (이름은 가림). "할인예정"이 결제 예정 안내로 잘못 걸러졌었다 */
+    @Test
+    fun `하나카드 RCS 메시지 - 할인예정 금액이 있어도 결제다`() {
+        val lines = "금액 60,000원\n할인예정 3,840원\n카드 하나05\n손님명 홍*동\n거래종류 신용\n거래구분 일시불\n" +
+            "사용처 아시아에너지(유)\n거래시간 12/08 07:08"
+        val texts = listOf(lines, "승인\n$lines", lines.replace('\n', ' '))
+        texts.forEach { text ->
+            val p = sms(text)
+            assertTrue(text, p != null)
+            assertEquals(text, 60_000L, p!!.amount)
+            assertEquals(text, "하나카드", p.institution)
+            assertEquals(text, "아시아에너지(유)", p.merchant)
+            assertEquals(text, LocalDateTime.of(2026, 12, 8, 7, 8), p.occurredAt)
+            assertTrue(text, ImportAnalyzer.looksLikePayment(text))
+        }
+    }
+
     @Test
     fun `RCS 카드 메시지 여러 건을 이어 붙여도 나눈다`() {
         val pasted = hanaRcsLines + "\n" + hanaRcsLines.replace("45,000원", "3,500원").replace("12/02 23:02", "12/04 08:41")

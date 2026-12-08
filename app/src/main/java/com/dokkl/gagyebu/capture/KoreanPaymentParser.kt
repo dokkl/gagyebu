@@ -41,7 +41,7 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             SourceKind.MESSENGER -> Institutions.find(title) ?: return null
         }
 
-        if (IGNORE_KEYWORDS.any { body.contains(it) }) return null
+        if (isIgnored(body)) return null
         if (PAYMENT_KEYWORDS.none { body.contains(it) }) return null
 
         val amount = AmountExtractor.extract(body)
@@ -136,7 +136,16 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
 
     companion object {
         /** 결제처럼 보여도 기록하지 않기로 한 알림인지 (광고, 카드대금, 결제 예정, 상품권 사용 등) */
-        fun isIgnored(body: String): Boolean = IGNORE_KEYWORDS.any { body.contains(it) }
+        fun isIgnored(body: String): Boolean {
+            val text = body.replace(BENEFIT_ESTIMATE, "")
+            return IGNORE_KEYWORDS.any { text.contains(it) }
+        }
+
+        /**
+         * 승인 문자에 붙는 혜택 예상 금액 ("할인예정 3,840원", "적립예정 120P").
+         * 결제는 끝났으므로 "결제 예정" 안내로 보면 안 된다.
+         */
+        private val BENEFIT_ESTIMATE = Regex("""(?:할인|적립)\s*예정""")
 
         /** MM/DD HH:mm, 초가 붙은 형식(07:08:52)도 초까지 시각으로 먹는다 (안 그러면 ":52"가 가맹점이 된다) */
         private val DATE_TIME = Regex("""(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}):(\d{2})(?::\d{2})?""")
