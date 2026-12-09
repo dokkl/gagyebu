@@ -85,4 +85,36 @@ class AiAssistTest {
         assertNull(assist.parseUnknown("com.kakao.talk", "친구", "어제 1,000원 결제했어", now)) // 금융기관 채널이 아님
         assertEquals(0, ai.calls)
     }
+
+    private val parser = com.dokkl.gagyebu.capture.KoreanPaymentParser()
+
+    /** 규칙으로 금액은 읽었지만 가맹점이 비면, AI 에게 가맹점만 물어 채운다 */
+    @Test
+    fun missingMerchantFilledFromText() = runBlocking {
+        val p = parser.parse("com.hyundaicard.appcard", "현대카드", "15,000원 결제되었습니다. 올리브영 강남점", now)!!
+        assertNull(p.merchant)
+        ai.answer = """{"payment":true,"amount":15000,"merchant":"올리브영 강남점","type":"expense","cancel":false}"""
+        val filled = AiAssist(ai, settings).fillMerchant(p)
+        assertEquals("올리브영 강남점", filled.merchant)
+        assertEquals(true, filled.aiMerchant)
+        assertEquals(15_000L, filled.amount) // 금액 등 규칙 결과는 그대로
+    }
+
+    /** 글에 없는 이름, 금액이 다른 답, 기관 이름은 버린다. 이미 가맹점이 있으면 묻지 않는다 */
+    @Test
+    fun aiMerchantRejectedWhenNotTrustworthy() = runBlocking {
+        val assist = AiAssist(ai, settings)
+        val p = parser.parse("com.hyundaicard.appcard", "현대카드", "15,000원 결제되었습니다. 올리브영 강남점", now)!!
+        ai.answer = """{"payment":true,"amount":15000,"merchant":"스타벅스","type":"expense"}"""
+        assertNull(assist.fillMerchant(p).merchant) // 글에 없는 이름
+        ai.answer = """{"payment":true,"amount":5000,"merchant":"올리브영 강남점","type":"expense"}"""
+        assertNull(assist.fillMerchant(p).merchant) // 금액이 다르면 다른 거래를 읽은 것
+        ai.answer = """{"payment":true,"amount":15000,"merchant":"현대카드","type":"expense"}"""
+        assertNull(assist.fillMerchant(p).merchant) // 카드사·은행 이름은 가맹점이 아니다
+
+        val calls = ai.calls
+        val known = parser.parse("com.hyundaicard.appcard", "현대카드", "스타벅스에서 5,500원 결제", now)!!
+        assertEquals("스타벅스", assist.fillMerchant(known).merchant)
+        assertEquals(calls, ai.calls)
+    }
 }

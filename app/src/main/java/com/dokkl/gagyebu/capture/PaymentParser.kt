@@ -30,6 +30,8 @@ data class ParsedPayment(
     val cardId: String? = null,
     /** 규칙 파서가 못 읽어 기기 안 AI 가 읽은 알림인지 (확인 대기함에 표시해 꼭 확인하게 한다) */
     val aiParsed: Boolean = false,
+    /** 규칙이 못 찾은 가맹점을 기기 안 AI 가 알림 글에서 찾아 채웠다 */
+    val aiMerchant: Boolean = false,
 ) {
     /** "내 카드"에 등록할 때 쓰는 키. 카드 번호 표기가 없으면 null */
     val cardKey: String? get() = cardId?.let { CardIdExtractor.key(institution, it) }

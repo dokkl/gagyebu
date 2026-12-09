@@ -37,11 +37,13 @@ class CaptureProcessor @Inject constructor(
     suspend fun save(parsed: ParsedPayment, source: TransactionSource): CaptureResult =
         if (parsed.isCancellation) saveCancellation(parsed, source) else savePending(parsed, source)
 
-    private suspend fun savePending(p: ParsedPayment, source: TransactionSource): CaptureResult {
-        val at = p.occurredAtMillis(zone)
-        if (isDuplicate(p, at)) {
+    private suspend fun savePending(parsed: ParsedPayment, source: TransactionSource): CaptureResult {
+        val at = parsed.occurredAtMillis(zone)
+        if (isDuplicate(parsed, at)) {
             return CaptureResult.DUPLICATE
         }
+        // 규칙이 가맹점을 못 찾았으면 AI 에게 알림 글에서 찾게 한다 (설정에서 켠 경우만). 그래야 카테고리도 정할 수 있다
+        val p = aiAssist.fillMerchant(parsed)
         var categoryId = repository.resolveCategoryId(p.merchant, p.type)
         var aiCategory = false
         // 규칙으로 못 정해 "기타"가 된 가맹점만 AI 에게 묻는다. 답은 추천일 뿐이고, 사용자가 확정해야 학습 규칙이 된다.
@@ -52,6 +54,7 @@ class CaptureProcessor @Inject constructor(
         }
         val aiMark = when {
             p.aiParsed -> AI_PARSED
+            p.aiMerchant -> AI_MERCHANT
             aiCategory -> AI_CATEGORY
             else -> null
         }
@@ -114,6 +117,7 @@ class CaptureProcessor @Inject constructor(
     companion object {
         const val AI_CATEGORY = "CATEGORY"
         const val AI_PARSED = "PARSED"
+        const val AI_MERCHANT = "MERCHANT"
 
         /** 문자·앱 푸시·알림톡 사이 시각 차이 허용 범위 */
         private const val DUPLICATE_WINDOW_MS = 3 * 60 * 1000L

@@ -41,6 +41,22 @@ class AiAssist @Inject constructor(
     }
 
     /**
+     * 규칙으로 금액은 읽었지만 가맹점이 비었을 때, AI 에게 알림 글에서 가맹점만 찾게 한다.
+     * 답은 아래를 모두 만족할 때만 쓴다 (아니면 [payment] 그대로):
+     * - 알림 글에 실제로 있는 글자다 (AiPaymentPrompt 가 검사)
+     * - AI 가 읽은 금액이 규칙이 읽은 금액과 같다 (다르면 다른 줄을 읽은 것)
+     * - 카드사·은행 이름이 아니다
+     */
+    suspend fun fillMerchant(payment: ParsedPayment): ParsedPayment {
+        if (payment.merchant != null || !ready()) return payment
+        val extracted = AiPaymentPrompt.parse(ai.generate(AiPaymentPrompt.build(payment.rawText)), payment.rawText)
+            ?: return payment
+        if (payment.amount != null && extracted.amount != payment.amount) return payment
+        val merchant = extracted.merchant?.takeIf { Institutions.find(it) == null } ?: return payment
+        return payment.copy(merchant = merchant, aiMerchant = true)
+    }
+
+    /**
      * 규칙 파서가 못 읽은 알림을 AI 로 읽는다. 아래를 모두 만족할 때만 시도한다:
      * - 허용 목록에 있는 앱의 알림이고 금융기관을 알 수 있다 (문자·메신저는 글에 기관명이 있어야 한다)
      * - 금액과 결제 낱말이 있어 결제처럼 보인다
