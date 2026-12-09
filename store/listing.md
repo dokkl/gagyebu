@@ -1,7 +1,7 @@
 # Play Console 입력 초안
 
 > 그대로 붙여넣을 수 있게 정리한 초안이에요. `[ ]` 표시는 직접 결정하거나 채워야 하는 곳이에요.
-> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 2, versionName 0.1.1, targetSdk 36)
+> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 3, versionName 0.1.2, targetSdk 36)
 
 ---
 
@@ -191,6 +191,18 @@ https://dokkl.github.io/gagyebu/privacy.html
 (서명 설정은 README 의 "릴리즈 서명" 참고. Play 앱 서명 사용 권장)
 
 ### 출시 노트 (ko-KR, 최대 500자)
+0.1.2 (versionCode 3)
+```
+<ko-KR>
+결제 기록이 한층 정확해졌어요 🐷
+• 카드값 청구 안내가 지출로 한 번 더 기록되던 문제를 고쳤어요
+• 입출금통장으로 받은 입금이 지출로 기록되던 문제를 고쳤어요
+• 토스 모임통장 카드 결제의 가맹점 이름을 제대로 읽어요
+• 가맹점을 못 찾은 결제는 AI 도움이 알림 글에서 찾아 드려요 (설정에서 켜기)
+• 내역 화면 ⋮ 메뉴에 '이 달 기록 정리'가 생겼어요. 잘못 들어온 자동 기록을 한 번에 지우고 되돌릴 수 있어요
+</ko-KR>
+```
+
 0.1.1 (versionCode 2)
 ```
 <ko-KR>
