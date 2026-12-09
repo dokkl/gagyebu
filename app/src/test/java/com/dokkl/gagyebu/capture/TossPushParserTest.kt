@@ -72,4 +72,12 @@ class TossPushParserTest {
         assertEquals(5_500L, p.amount)
         assertEquals("스타벅스", p.merchant)
     }
+
+    @Test
+    fun `모임통장 카드 푸시 - 가맹점 뒤에 잔액이 붙어 온다`() {
+        val p = toss("55,500원 결제", "모임통장 카드 | 장보기좋은날 잔액 3,805,081원")!!
+        assertEquals(55_500L, p.amount)
+        assertEquals("장보기좋은날", p.merchant)
+        assertEquals(TransactionType.EXPENSE, p.type)
+    }
 }

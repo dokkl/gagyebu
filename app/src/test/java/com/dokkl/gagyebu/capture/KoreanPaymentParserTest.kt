@@ -70,6 +70,16 @@ class KoreanPaymentParserTest {
     }
 
     @Test
+    fun `이체 알림은 화살표 건너편 상대를 가맹점으로 본다`() {
+        val income = parser.parse("com.kakaobank.channel", "입금 130,000원", "홍길동 → 입출금통장(1251)", postedAt)!!
+        assertEquals(TransactionType.INCOME, income.type)
+        assertEquals("홍길동", income.merchant)
+        val out = parser.parse("com.kakaobank.channel", "출금 50,000원", "입출금통장(1251) → 김철수", postedAt)!!
+        assertEquals(TransactionType.EXPENSE, out.type)
+        assertEquals("김철수", out.merchant)
+    }
+
+    @Test
     fun `시각이 없으면 알림 수신 시각을 쓰고 가맹점은 비운다`() {
         val p = parser.parse("com.hyundaicard.appcard", "현대카드", "15,000원 결제되었습니다.", postedAt)!!
         assertEquals(postedAt, p.occurredAt)

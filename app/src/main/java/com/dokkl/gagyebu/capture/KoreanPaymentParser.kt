@@ -49,7 +49,10 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         if (amount == null && foreign == null) return null
         val isCancellation = AmountExtractor.isCancellation(body)
         // 제목이 "입출금 알림"처럼 둘 다 담는 경우가 있어, 입금·출금은 본문에 있으면 본문으로 판단한다
-        val flowText = if (text0.contains("입금") || text0.contains("출금")) text0 else body
+        // "입출금통장", "입출금 알림"의 "입출금"은 방향이 아니므로 빼고 본다
+        val flowBody = body.replace("입출금", "")
+        val flowText0 = text0.replace("입출금", "")
+        val flowText = if (flowText0.contains("입금") || flowText0.contains("출금")) flowText0 else flowBody
         val type = if (!isCancellation && flowText.contains("입금") && !flowText.contains("출금")) {
             TransactionType.INCOME
         } else {
@@ -90,14 +93,7 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
     private fun extractMerchant(afterTime: String): String? =
         afterTime.trimStart().lineSequence()
             .take(MERCHANT_LOOKAHEAD_LINES)
-            .map { raw ->
-                var line = raw
-                MERCHANT_STOP_WORDS.forEach { stop ->
-                    val idx = line.indexOf(stop)
-                    if (idx >= 0) line = line.substring(0, idx)
-                }
-                line.trim().trim('.', ',', '-', '|', '/').trim().take(30)
-            }
+            .map { raw -> cutAtStopWords(raw).trim().trim('.', ',', '-', '|', '/').trim().take(30) }
             // "출금 3,250,000원"처럼 거래 종류·금액뿐인 줄은 가맹점이 아니다
             .firstOrNull { it.isNotEmpty() && !NOT_MERCHANT_LINE.matches(it) }
 
@@ -111,7 +107,8 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         AT_MERCHANT.find(body)?.let { m -> clean(m.groupValues[1])?.let { return it } }
         if (kind != SourceKind.FINANCIAL_APP) return null
         return body.split('\n', '|', '·', '/')
-            .map { it.trim() }
+            // "장보기좋은날 잔액 3,805,081원"처럼 가맹점 뒤에 잔액이 붙어 오면 잔액 앞까지만 본다
+            .map { transferCounterparty(cutAtStopWords(it)).trim() }
             .firstOrNull { seg ->
                 seg.isNotEmpty() &&
                     AmountExtractor.extract(seg) == null &&
@@ -122,6 +119,22 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
             }
             ?.let { clean(it) }
     }
+
+    /**
+     * 이체 알림 "홍길동 → 입출금통장(1251)" / "입출금통장(1251) → 김철수" 에서 내 계좌가 아닌 쪽(상대)을 고른다.
+     * 화살표가 없으면 그대로 둔다.
+     */
+    private fun transferCounterparty(segment: String): String {
+        val sides = segment.split("→", "->").map { it.trim() }
+        if (sides.size != 2) return segment
+        return sides.firstOrNull { side -> side.isNotEmpty() && MY_ACCOUNT.none { side.contains(it) } } ?: segment
+    }
+
+    private fun cutAtStopWords(text: String): String =
+        MERCHANT_STOP_WORDS.fold(text) { line, stop ->
+            val idx = line.indexOf(stop)
+            if (idx >= 0) line.substring(0, idx) else line
+        }
 
     private fun clean(s: String): String? = s.trim().trim('.', ',', '-', '|', '/', '[', ']').trim().take(30).ifEmpty { null }
 
@@ -138,13 +151,19 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         /** 결제처럼 보여도 기록하지 않기로 한 알림인지 (광고, 카드대금, 결제 예정, 상품권 사용 등) */
         fun isIgnored(body: String): Boolean {
             val text = body.replace(BENEFIT_ESTIMATE, "")
-            return IGNORE_KEYWORDS.any { text.contains(it) }
+            return IGNORE_KEYWORDS.any { text.contains(it) } || BILL_NOTICE.containsMatchIn(text)
         }
 
         /**
          * 승인 문자에 붙는 혜택 예상 금액 ("할인예정 3,840원", "적립예정 120P").
          * 결제는 끝났으므로 "결제 예정" 안내로 보면 안 된다.
          */
+        /**
+         * 카드값 청구 안내 ("12/13결제금액(12/14기준) 338,000원"). 결제일 앞에 붙은 "결제금액"만 본다:
+         * 승인 문자의 "결제금액 12,000원"은 지출이다.
+         */
+        internal val BILL_NOTICE = Regex("""\d{1,2}/\d{1,2}\s*결제금액""")
+
         private val BENEFIT_ESTIMATE = Regex("""(?:할인|적립)\s*예정""")
 
         /** MM/DD HH:mm, 초가 붙은 형식(07:08:52)도 초까지 시각으로 먹는다 (안 그러면 ":52"가 가맹점이 된다) */
@@ -183,6 +202,9 @@ class KoreanPaymentParser @Inject constructor() : PaymentParser {
         /** 한 줄 형식에서 가맹점 값 뒤에 이어지는 다음 항목 */
         private val NEXT_LABEL = Regex("""\s(?:거래시간|거래일시|이용일시|승인일시|누적|금액|승인금액|카드|손님명|고객명|거래종류|거래구분|승인번호|이용내역)""")
         private val NOT_MERCHANT_LINE = Regex("""^(?:승인|출금|입금|일시불|체크|결제|취소|이체|사용|원|[\d,\s()]|:)+$""")
+
+        /** 이체 알림에서 내 계좌 쪽을 알아보는 낱말 */
+        private val MY_ACCOUNT = listOf("통장", "계좌", "저금통", "세이프박스")
 
         private val MERCHANT_STOP_WORDS = listOf("누적", "잔액", "사용가능", "일시불", "할부")
     }

@@ -110,5 +110,6 @@ object ImportAnalyzer {
 
     /** 금액과 결제 낱말이 있으면 결제 문자일 가능성이 높다 (광고·명세서 안내는 제외) */
     internal fun looksLikePayment(body: String): Boolean =
-        MONEY.containsMatchIn(body) && PAYMENT_HINTS.any { body.contains(it) } && NOT_PAYMENT_HINTS.none { body.contains(it) }
+        MONEY.containsMatchIn(body) && PAYMENT_HINTS.any { body.contains(it) } && NOT_PAYMENT_HINTS.none { body.contains(it) } &&
+            !KoreanPaymentParser.BILL_NOTICE.containsMatchIn(body)
 }
