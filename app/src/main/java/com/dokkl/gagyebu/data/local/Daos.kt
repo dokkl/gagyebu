@@ -124,6 +124,26 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    /** 그 기간 날짜의 모든 내역 (확인 대기 포함). 월별 정리에 쓴다 */
+    @Query("SELECT * FROM transactions WHERE date BETWEEN :start AND :end")
+    suspend fun findAllInRange(start: LocalDate, end: LocalDate): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<Long>): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE installmentGroupId IN (:groupIds)")
+    suspend fun findByInstallmentGroups(groupIds: List<Long>): List<TransactionEntity>
+
+    @Query("DELETE FROM transactions WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
+    /**
+     * 되돌리기: 지운 내역을 원래 id 그대로 다시 넣는다.
+     * 그 사이 같은 결제가 다시 들어왔으면(같은 중복 판정 키) 그 건은 건너뛴다.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(entities: List<TransactionEntity>): List<Long>
+
     /** 카테고리를 지우기 전에 내역을 다른 카테고리로 옮긴다 */
     @Query("UPDATE transactions SET categoryId = :to WHERE categoryId = :from")
     suspend fun reassignCategory(from: Long, to: Long)

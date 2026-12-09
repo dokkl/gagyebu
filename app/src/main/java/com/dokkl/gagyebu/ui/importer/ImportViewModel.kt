@@ -1,5 +1,6 @@
 package com.dokkl.gagyebu.ui.importer
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dokkl.gagyebu.capture.AppSettings
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -56,6 +58,10 @@ data class ImportUiState(
 /** 기본 기간: 지난달 1일부터 오늘까지 (12/4 → 11/1 ~ 12/4) */
 fun defaultFrom(today: LocalDate = LocalDate.now()): LocalDate = today.minusMonths(1).withDayOfMonth(1)
 
+/** 내역 화면에서 한 달을 정리하고 다시 가져올 때의 기간: 그 달 1일부터 말일(이번 달이면 오늘)까지 */
+fun monthRange(month: YearMonth, today: LocalDate = LocalDate.now()): Pair<LocalDate, LocalDate> =
+    month.atDay(1) to minOf(month.atEndOfMonth(), today)
+
 @HiltViewModel
 class ImportViewModel @Inject constructor(
     private val smsSource: SmsSource,
@@ -63,11 +69,16 @@ class ImportViewModel @Inject constructor(
     private val processor: CaptureProcessor,
     private val settings: AppSettings,
     sharedTextHolder: SharedTextHolder,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val zone = ZoneId.systemDefault()
     private val _uiState = MutableStateFlow(
-        ImportUiState(smsAvailable = smsSource.isAvailable, smsPermission = smsSource.permission),
+        // 내역 화면의 "이 달 다시 가져오기"로 오면 그 달 기간으로 시작한다
+        savedStateHandle.get<String>("month")?.let(YearMonth::parse)?.let(::monthRange).let { range ->
+            val base = ImportUiState(smsAvailable = smsSource.isAvailable, smsPermission = smsSource.permission)
+            if (range == null) base else base.copy(from = range.first, to = range.second)
+        },
     )
     val uiState: StateFlow<ImportUiState> = _uiState.asStateFlow()
 

@@ -103,6 +103,30 @@ class LedgerRepository @Inject constructor(
         if (groupId != null) transactionDao.deleteWithInstallments(groupId) else transactionDao.delete(entity)
     }
 
+    // ---------- 월별 정리 ----------
+
+    suspend fun planMonthClear(month: YearMonth, scope: ClearScope): MonthClearPlan =
+        MonthClearPlanner.plan(transactionDao.findAllInRange(month.atDay(1), month.atEndOfMonth()), scope)
+
+    /**
+     * [plan] 대로 지우고, 되돌리기에 쓸 지운 내역 전체를 돌려준다 (할부 묶음의 다른 달 회차 포함).
+     * 가맹점 → 카테고리 학습 규칙은 기록이 아니라 지우지 않는다. 다시 가져올 때 그대로 쓰인다.
+     */
+    suspend fun clearMonth(plan: MonthClearPlan): List<TransactionEntity> = db.withTransaction {
+        if (plan.isEmpty) return@withTransaction emptyList()
+        val removed = (
+            plan.rowIds.chunked(SQL_CHUNK).flatMap { transactionDao.findByIds(it) } +
+                plan.installmentGroupIds.chunked(SQL_CHUNK).flatMap { transactionDao.findByInstallmentGroups(it) }
+            ).distinctBy { it.id }
+        removed.map { it.id }.chunked(SQL_CHUNK).forEach { transactionDao.deleteByIds(it) }
+        removed
+    }
+
+    /** [clearMonth] 되돌리기. 다시 넣은 건수를 돌려준다 (그 사이 다시 들어온 같은 결제는 건너뛴다) */
+    suspend fun restore(removed: List<TransactionEntity>): Int = db.withTransaction {
+        removed.chunked(SQL_CHUNK).sumOf { chunk -> transactionDao.insertAll(chunk).count { it != -1L } }
+    }
+
     /**
      * 저장. 확정되는 할부 지출이고 "매월 나눠 기록" 설정이면 회차별 내역으로 나눈다.
      * 1회차는 원래 내역(id)을 그대로 쓰고, 그 id 를 묶음 id 로 쓴다.
@@ -216,5 +240,10 @@ class LedgerRepository @Inject constructor(
         val merchant = entity.merchant ?: return
         if (entity.source == TransactionSource.MANUAL || entity.status != TransactionStatus.CONFIRMED) return
         merchantRuleDao.upsert(MerchantCategoryRule(merchant = merchant, categoryId = entity.categoryId))
+    }
+
+    private companion object {
+        /** SQLite 변수 개수 제한을 넘지 않게 나눠 처리한다 */
+        const val SQL_CHUNK = 500
     }
 }

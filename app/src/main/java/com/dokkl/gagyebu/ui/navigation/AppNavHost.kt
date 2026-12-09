@@ -46,7 +46,9 @@ object Routes {
     fun entry(id: Long? = null) = if (id == null) "entry" else "entry?id=$id"
 
     const val CATEGORY_MANAGE = "categories"
-    const val IMPORT = "import"
+    const val IMPORT = "import?month={month}"
+    /** [month] 가 있으면 가져오기 기간을 그 달로 맞춘다 */
+    fun import(month: YearMonth? = null) = if (month == null) "import" else "import?month=$month"
     const val CATEGORY = "category/{categoryId}?month={month}"
     fun category(categoryId: Long, month: YearMonth) = "category/$categoryId?month=$month"
 }
@@ -68,7 +70,7 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
 
     // 문자 앱에서 "공유 → 저금이 가계부"로 들어오면 가져오기 화면을 연다 (텍스트는 화면의 ViewModel 이 가져간다)
     LaunchedEffect(sharedText) {
-        if (sharedText != null) navController.navigate(Routes.IMPORT) { launchSingleTop = true }
+        if (sharedText != null) navController.navigate(Routes.import()) { launchSingleTop = true }
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -112,6 +114,7 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
                 TransactionsScreen(
                     onAdd = { navController.navigate(Routes.entry()) },
                     onEdit = { id -> navController.navigate(Routes.entry(id)) },
+                    onReimport = { month -> navController.navigate(Routes.import(month)) },
                 )
             }
             composable(Routes.STATS) {
@@ -139,10 +142,13 @@ fun AppNavHost(viewModel: AppNavViewModel = hiltViewModel()) {
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onManageCategories = { navController.navigate(Routes.CATEGORY_MANAGE) },
-                    onImport = { navController.navigate(Routes.IMPORT) },
+                    onImport = { navController.navigate(Routes.import()) },
                 )
             }
-            composable(Routes.IMPORT) {
+            composable(
+                route = Routes.IMPORT,
+                arguments = listOf(navArgument("month") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) {
                 ImportScreen(
                     onBack = { navController.popBackStack() },
                     onOpenInbox = {
