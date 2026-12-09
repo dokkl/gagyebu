@@ -1,7 +1,7 @@
 # Play Console 입력 초안
 
 > 그대로 붙여넣을 수 있게 정리한 초안이에요. `[ ]` 표시는 직접 결정하거나 채워야 하는 곳이에요.
-> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 1, versionName 0.1.0, targetSdk 36)
+> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 2, versionName 0.1.1, targetSdk 36)
 
 ---
 
@@ -191,6 +191,17 @@ https://dokkl.github.io/gagyebu/privacy.html
 (서명 설정은 README 의 "릴리즈 서명" 참고. Play 앱 서명 사용 권장)
 
 ### 출시 노트 (ko-KR, 최대 500자)
+0.1.1 (versionCode 2)
+```
+<ko-KR>
+결제 기록이 더 정확해졌어요 🐷
+• 카드 누적 사용액 안내가 지출로 기록되던 문제를 고쳤어요
+• 퇴직연금 운용현황 안내가 수입으로 기록되던 문제를 고쳤어요
+• '할인예정'이 붙은 카드 승인 알림도 빠짐없이 기록해요
+</ko-KR>
+```
+
+0.1.0 (versionCode 1)
 ```
 <ko-KR>
 저금이 가계부 첫 버전이에요 🐷
