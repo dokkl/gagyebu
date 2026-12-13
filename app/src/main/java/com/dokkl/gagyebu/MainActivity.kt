@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokkl.gagyebu.capture.AppSettings
+import com.dokkl.gagyebu.capture.NotificationAccess
 import com.dokkl.gagyebu.capture.SharedTextHolder
 import com.dokkl.gagyebu.domain.ThemeMode
 import com.dokkl.gagyebu.ui.navigation.AppNavHost
@@ -49,6 +50,12 @@ class MainActivity : ComponentActivity() {
                 AppNavHost()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 결제 알림 리스너가 끊긴 채 멈춰 있으면 앱을 열 때 다시 연결한다
+        NotificationAccess.ensureListenerConnected(this)
     }
 
     override fun onNewIntent(intent: Intent) {

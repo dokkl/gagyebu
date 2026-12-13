@@ -1,8 +1,11 @@
 package com.dokkl.gagyebu.capture
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import com.dokkl.gagyebu.domain.PaymentMethod
 import com.dokkl.gagyebu.domain.ThemeMode
@@ -104,4 +107,27 @@ object NotificationAccess {
 
     fun settingsIntent(): Intent =
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /**
+     * 알림 접근은 허용되어 있는데 리스너가 연결되어 있지 않으면 다시 연결한다. 앱이 화면에 있을 때 부른다.
+     *
+     * 삼성 등에서 앱이 동결·종료되는 사이 시스템이 리스너 연결을 기다리는 상태로 멈추고 서비스를 다시 띄우지 않는 일이 있다.
+     * 이때는 알림 접근을 껐다 켜거나 requestRebind 를 불러도 "already binding" 으로 건너뛴다.
+     * 서비스를 직접 시작하면 시스템이 기다리던 연결이 그 서비스로 이어진다.
+     */
+    fun ensureListenerConnected(context: Context) {
+        if (!isGranted(context) || PaymentNotificationListener.isConnected) return
+        Log.i(TAG, "알림 접근은 허용됐지만 리스너가 연결되어 있지 않아 다시 연결한다")
+        val component = ComponentName(context, PaymentNotificationListener::class.java)
+        // 시스템이 연결을 풀어 둔 경우
+        NotificationListenerService.requestRebind(component)
+        // 시스템이 연결을 기다리는 채 서비스가 떠 있지 않은 경우. 시작 상태는 바로 풀고 연결만 남긴다.
+        val intent = Intent().setComponent(component)
+        runCatching {
+            context.startService(intent)
+            context.stopService(intent)
+        }.onFailure { Log.w(TAG, "리스너 서비스를 시작하지 못했다", it) }
+    }
+
+    private const val TAG = "NotificationAccess"
 }

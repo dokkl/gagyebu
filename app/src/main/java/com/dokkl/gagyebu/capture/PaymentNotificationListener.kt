@@ -49,18 +49,30 @@ class PaymentNotificationListener : NotificationListenerService() {
         }
     }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        isConnected = true
+    }
+
     /** 제조사 배터리 최적화 등으로 연결이 끊기면 다시 연결을 요청한다. */
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        isConnected = false
         requestRebind(ComponentName(this, PaymentNotificationListener::class.java))
     }
 
     override fun onDestroy() {
+        isConnected = false
         scope.cancel()
         super.onDestroy()
     }
 
-    private companion object {
-        const val TAG = "PaymentListener"
+    companion object {
+        private const val TAG = "PaymentListener"
+
+        /** 이 프로세스에서 시스템과 연결되어 알림을 받고 있는지. 앱이 열릴 때 끊긴 연결을 찾는 데 쓴다. */
+        @Volatile
+        var isConnected: Boolean = false
+            private set
     }
 }
