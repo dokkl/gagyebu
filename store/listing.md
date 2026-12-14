@@ -1,7 +1,7 @@
 # Play Console 입력 초안
 
 > 그대로 붙여넣을 수 있게 정리한 초안이에요. `[ ]` 표시는 직접 결정하거나 채워야 하는 곳이에요.
-> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 3, versionName 0.1.2, targetSdk 36)
+> 기준 빌드: `playRelease` (applicationId `com.dokkl.gagyebu`, versionCode 4, versionName 0.1.3, targetSdk 36)
 
 ---
 
@@ -191,6 +191,14 @@ https://dokkl.github.io/gagyebu/privacy.html
 (서명 설정은 README 의 "릴리즈 서명" 참고. Play 앱 서명 사용 권장)
 
 ### 출시 노트 (ko-KR, 최대 500자)
+0.1.3 (versionCode 4)
+```
+<ko-KR>
+결제 알림을 놓치지 않게 고쳤어요 🐷
+• 알림 접근이 켜져 있는데도 결제 알림이 기록되지 않던 문제를 고쳤어요. 앱을 열면 알아서 다시 연결해요
+</ko-KR>
+```
+
 0.1.2 (versionCode 3)
 ```
 <ko-KR>
